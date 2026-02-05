@@ -1,0 +1,2682 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <base target="_top">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <!-- Suppress model-viewer internal warnings -->
+    <script>
+      const originalWarn = console.warn;
+      const originalError = console.error;
+      console.warn = function(...args) {
+        const msg = args.join(' ');
+        if (msg.includes('WebXR') || msg.includes('xr-spatial-tracking') || msg.includes('ar-mode') || msg.includes('Permissions Policy')) return;
+        originalWarn.apply(console, args);
+      };
+      console.error = function(...args) {
+        const msg = args.join(' ');
+        if (msg.includes('SecurityError') && msg.includes('xr')) return;
+        originalError.apply(console, args);
+      };
+    </script>
+    <?!= include('styles'); ?>
+    <style>
+      /* Shell Styles */
+      #app {
+        width: 100%;
+        min-height: 100vh;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+      }
+      
+      .view-container {
+        width: 100%;
+        display: flex;
+        justify-content: center;
+        animation: fadeIn 0.4s ease-out;
+      }
+
+      /* Dialogos de Valor Carousel */
+      .dialogue-carousel {
+        display: flex;
+        gap: 12px;
+        overflow-x: auto;
+        padding-bottom: 8px; /* For scrollbar space */
+        margin-bottom: 24px;
+        scroll-snap-type: x mandatory;
+        -webkit-overflow-scrolling: touch; /* Smooth scroll iOS */
+        scrollbar-width: none; /* Hide scrollbar Firefox */
+      }
+      .dialogue-carousel::-webkit-scrollbar {
+        display: none; /* Hide scrollbar Chrome/Safari */
+      }
+      
+      .dialogue-card {
+        flex: 0 0 260px; /* Fixed width */
+        background: var(--bg-surface);
+        border: 1px solid var(--md-sys-color-outline-variant);
+        border-radius: 16px;
+        padding: 16px;
+        scroll-snap-align: start;
+        scroll-snap-align: start;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        transition: transform 0.2s;
+        box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+      }
+      
+      /* AR Guidelines Animation */
+      @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+      @keyframes rotate-icon { 
+          0% { transform: rotate(0deg); } 
+          25% { transform: rotate(-90deg); } 
+          50% { transform: rotate(0deg); } 
+          75% { transform: rotate(90deg); } 
+          100% { transform: rotate(0deg); } 
+      }
+
+      .dialogue-card:active {
+        transform: scale(0.98);
+      }
+      .dialogue-icon {
+        font-size: 24px;
+        padding: 8px;
+        border-radius: 12px;
+        width: fit-content;
+        margin-bottom: 4px;
+      }
+      .dialogue-title {
+        font-size: 14px;
+        font-weight: 700;
+        color: var(--text-primary);
+        margin: 0;
+      }
+      .dialogue-body {
+        font-size: 13px;
+        color: var(--text-secondary);
+        margin: 0;
+        line-height: 1.4;
+      }
+    </style>
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    <!-- Model Viewer -->
+    <script type="module" src="https://ajax.googleapis.com/ajax/libs/model-viewer/3.4.0/model-viewer.min.js"></script>
+  </head>
+  <body>
+    <div id="app">
+      <!-- ADVANCED SPLASH SCREEN -->
+      <!-- ADVANCED SPLASH SCREEN -->
+       <div id="splash-screen">
+          <img src="https://www.appsheet.com/fsimage.png?appid=aa5c6994-2f8f-465a-b850-caa409f4c39d&datasource=google&filename=DocId%3D1sOfjXUOelv6Ql2P6AZ-3RYhqOUGcIfdO&signature=929e4b91a2163c7e84456b26736377119bff97edb81f29f5ff6a05eaca79af46&tableprovider=google&userid=574844956" 
+               alt="Snackermania" 
+               class="splash-logo">
+          
+          <div class="m3-linear-progress">
+             <div class="bar"></div>
+          </div>
+          
+          <p class="splash-text">Preparando tu ruta...</p>
+       </div>
+
+      <div id="view-login" class="view-container hidden">
+        <div class="login-card">
+          <div class="brand-header">
+            <img src="https://www.appsheet.com/fsimage.png?appid=aa5c6994-2f8f-465a-b850-caa409f4c39d&datasource=google&filename=DocId%3D1sOfjXUOelv6Ql2P6AZ-3RYhqOUGcIfdO&signature=929e4b91a2163c7e84456b26736377119bff97edb81f29f5ff6a05eaca79af46&tableprovider=google&userid=574844956" 
+                 class="brand-logo-img" 
+                 style="max-height: 100%;" 
+                 alt="Snackermania">
+            
+            <div class="vertical-divider"></div>
+
+            <img src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSa8oABKm-w0ybI-riMi-Ff7BOYo1lx67Y-qQ&s" 
+                 class="brand-logo-img" 
+                 style="max-height: 100%;"
+                 alt="Nutresa">
+          </div>
+
+          <div class="account-info" style="background: rgba(66, 133, 244, 0.08); border: 1px solid rgba(66, 133, 244, 0.3); border-radius: 8px; padding: 12px; margin-bottom: 24px; text-align: left;">
+             <p style="margin: 0; font-size: 12px; color: var(--text-secondary);">Cuenta detectada:</p>
+             <p style="margin: 4px 0 0 0; font-weight: 600; font-size: 14px; color: var(--text-primary); display: flex; align-items: center; gap: 6px;">
+                <span class="material-icons-round" style="font-size: 16px; color: var(--brand-accent);">account_circle</span>
+                <?= currentUserEmail ?>
+             </p>
+             <p style="margin: 8px 0 0 0; font-size: 11px; color: #D93025; line-height: 1.3;">
+                <span class="material-icons-round" style="font-size: 12px; vertical-align: middle; margin-right: 2px;">warning</span>
+                Solo podrás ingresar si esta cuenta tiene permisos corporativos activos.
+             </p>
+          </div>
+
+          <button id="btnLogin" class="google-btn" onclick="handleLogin(this)" style="position: relative; overflow: hidden;">
+            <div id="btnContent" style="display: flex; align-items: center; width: 100%; justify-content: center;">
+                <svg class="google-icon" version="1.1" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48">
+                  <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"></path>
+                  <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"></path>
+                  <path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"></path>
+                  <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"></path>
+                </svg>
+                <span class="btn-text">Continuar con Google</span>
+            </div>
+            <div id="btnLoader" class="loader-dots hidden">
+                <div></div><div></div><div></div>
+            </div>
+          </button>
+
+          <div id="statusBox" class="hidden"></div>
+        </div>
+        
+        <script>
+          function handleLogin(btnElement) {
+            const content = document.getElementById('btnContent');
+            const loader = document.getElementById('btnLoader');
+            const statusBox = document.getElementById('statusBox');
+            
+            // Toggle UI
+            btnElement.disabled = true;
+            content.style.opacity = '0'; // Hide text/icon but keep layout
+            loader.classList.remove('hidden'); // Show dots
+            statusBox.classList.add('hidden');
+            
+            google.script.run
+              .withSuccessHandler(onLoginSuccessComp)
+              .withFailureHandler(onLoginFailureComp)
+              .checkUserAccess();
+          }
+
+          function onLoginSuccessComp(response) {
+            const btn = document.getElementById('btnLogin');
+            const content = document.getElementById('btnContent');
+            const loader = document.getElementById('btnLoader');
+            
+            // Restore UI
+            loader.classList.add('hidden');
+            content.style.opacity = '1';
+            
+            if (response.success) {
+              localStorage.setItem('snackermania_user_cedula', response.cedula);
+              localStorage.setItem('snackermania_user_name', response.name);
+              
+              const event = new CustomEvent('app:login-success', { detail: response });
+              document.dispatchEvent(event);
+              
+              btn.disabled = false;
+              
+            } else {
+              btn.disabled = false;
+              const statusBox = document.getElementById('statusBox');
+              statusBox.textContent = response.error;
+              statusBox.className = 'status-box status-error fade-in';
+              statusBox.innerHTML = '<span class="material-icons-round">error</span>' + response.error;
+              statusBox.classList.remove('hidden');
+            }
+          }
+
+          function onLoginFailureComp(error) {
+            const btn = document.getElementById('btnLogin');
+            const content = document.getElementById('btnContent');
+            const loader = document.getElementById('btnLoader');
+            
+            // Restore UI
+            loader.classList.add('hidden');
+            content.style.opacity = '1';
+            btn.disabled = false;
+            
+            const statusBox = document.getElementById('statusBox');
+            const msg = (error && error.message) ? error.message : "Error de conexión.";
+            statusBox.className = 'status-box status-error fade-in';
+            statusBox.innerHTML = '<span class="material-icons-round">wifi_off</span>' + msg;
+            statusBox.classList.remove('hidden');
+          }
+        </script>
+      </div>
+      <div id="view-home" class="view-container hidden">
+        <div class="home-screen">
+          <div class="brand-header-small" style="justify-content: space-between; padding: 0 4px;">
+            <img src="https://www.appsheet.com/fsimage.png?appid=aa5c6994-2f8f-465a-b850-caa409f4c39d&datasource=google&filename=DocId%3D1sOfjXUOelv6Ql2P6AZ-3RYhqOUGcIfdO&signature=929e4b91a2163c7e84456b26736377119bff97edb81f29f5ff6a05eaca79af46&tableprovider=google&userid=574844956" 
+                 height="32" alt="Snackermania">
+                 
+            <button class="logout-btn" onclick="App.logout()" title="Cerrar Sesión" style="background: white; border: 1px solid var(--md-sys-color-outline-variant);">
+              <span class="material-icons-round" style="color: var(--text-secondary);">logout</span>
+            </button>
+          </div>
+          
+          <div class="welcome-section" style="margin-top: 16px; margin-bottom: 12px;">
+            <h1 style="font-size: 26px; font-weight: 800; color: var(--brand-primary); margin-bottom: 2px;">¡Hola, <span id="home-username">...</span>! 👋</h1>
+            <p class="subtitle" id="home-date" style="font-size: 13px; font-weight: 500; text-transform: capitalize;">Cargando fecha...</p>
+          </div>
+
+          <!-- RUTA DE HOY Card -->
+          <div class="dashboard-card" onclick="App.navigate('clients')" style="background: linear-gradient(135deg, #34A853 0%, #0F9D58 100%); color: white; cursor: pointer; position: relative; overflow: hidden; margin-bottom: 16px;">
+             <div style="position: relative; z-index: 1;">
+                <h2 style="margin: 0; font-size: 24px; font-weight: 700; display: flex; align-items: center; gap: 12px;">
+                   Clientes potenciales
+                </h2>
+             </div>
+             <div style="position: absolute; bottom: -10px; right: -10px; opacity: 0.15;">
+                <span class="material-icons-round" style="font-size: 120px;">map</span>
+             </div>
+          </div>
+
+          <!-- Sync AR Models Card -->
+          <div class="dashboard-card" onclick="App.syncARModels()" style="cursor: pointer; margin-bottom: 16px;">
+             <div style="display: flex; align-items: center; justify-content: space-between;">
+                <div style="flex: 1;">
+                   <h3 style="margin: 0; font-size: 16px; font-weight: 600;">Sincronizar Información</h3>
+                   <p id="sync-description" style="margin: 4px 0 0 0; font-size: 13px; color: var(--text-secondary);">
+                      Verificando modelos AR...
+                   </p>
+                </div>
+                <span class="material-icons-round" style="font-size: 24px; color: var(--brand-primary);">cloud_download</span>
+             </div>
+             <div id="sync-progress" class="hidden" style="margin-top: 12px;">
+                <div style="height: 4px; background: var(--border-color); border-radius: 2px; overflow:hidden;">
+                   <div id="sync-progress-bar" style="height: 100%; background: var(--brand-primary); width: 0%; transition: width 0.3s;"></div>
+                </div>
+                <p id="sync-status" style="font-size: 12px; margin-top: 4px; color: var(--text-secondary);"></p>
+             </div>
+          </div>
+
+          <h3 class="section-title" style="font-size: 18px; margin-bottom: 16px;">Herramientas</h3>
+
+          <div class="dashboard-grid">
+            <!-- Module: Catálogo -->
+            <div class="dashboard-card animate-entrancy stagger-1" onclick="App.navigate('catalog')">
+              <div class="module-content">
+                <span class="material-icons-round module-icon" style="background: #E8F0FE; color: #1967D2;">inventory_2</span>
+                <h3>Catálogo</h3>
+                <p>Ver productos y muebles</p>
+              </div>
+            </div>
+            
+            <!-- Module: Dialogos de Valor -->
+            <div class="dashboard-card animate-entrancy stagger-2" onclick="App.navigate('dialogues')">
+              <div class="module-content">
+                <span class="material-icons-round module-icon" style="background: #FEF7E0; color: #F9AB00;">campaign</span>
+                <h3>Dialogos de Valor</h3>
+                <p>Estrategias ganadoras</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div id="view-product-detail" class="view-container hidden">
+          <div class="home-screen">
+             <!-- Header -->
+             <div style="display: flex; align-items: center; gap: 16px; margin-bottom: 24px;">
+                <button class="m3-icon-btn" onclick="App.navigate('catalog')" title="Volver">
+                   <span class="material-icons-round">arrow_back</span>
+                </button>
+                <h2 class="title" style="margin: 0; font-size: 24px;">Detalle de Producto</h2>
+             </div>
+             <!-- Content Container -->
+             <div id="product-detail-content"></div>
+          </div>
+      </div>
+
+      <div id="view-implementation-detail" class="view-container hidden">
+          <div class="home-screen">
+             <!-- Header -->
+             <div style="display: flex; align-items: center; gap: 16px; margin-bottom: 24px;">
+                <button class="m3-icon-btn" onclick="App.navigate('clients')" title="Volver">
+                   <span class="material-icons-round">arrow_back</span>
+                </button>
+                <h2 class="title" style="margin: 0; font-size: 24px;">Implementación</h2>
+             </div>
+             <!-- Content Container -->
+             <div id="implementation-detail-content"></div>
+          </div>
+      </div>
+      <div id="view-clients" class="view-container hidden">
+        <div class="home-screen">
+          <!-- Header with Back Button (Aligned Left) -->
+          <!-- Header with Back Button and Title -->
+          <!-- Header with Back Button and Title -->
+          <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px;">
+            <div style="display: flex; align-items: center; gap: 16px;">
+              <button class="logout-btn" onclick="App.navigate('home')" title="Volver">
+                <span class="material-icons-round">arrow_back</span>
+              </button>
+              <div>
+                 <h2 style="font-size: 28px; font-weight: 700; color: var(--brand-primary); margin: 0; line-height: 1.1;">Mi Gestión</h2>
+                 <p style="font-size: 14px; color: var(--text-secondary); margin: 0; margin-top: 4px;">Ruta diaria</p>
+              </div>
+            </div>
+          </div>
+          
+          <!-- Catalog Button -->
+          <button class="m3-btn m3-btn-outlined" onclick="App.navigate('catalog')" style="height: 40px; padding: 0 16px; border-radius: 20px; font-size: 14px; margin-bottom: 16px;">
+             <span class="material-icons-round" style="font-size: 18px; margin-right: 8px;">inventory_2</span>
+             Catálogo
+          </button>
+          
+          <!-- CONTROLS PANEL (Redesigned) -->
+          <div class="surface-panel" style="padding: 24px; display: flex; flex-direction: column; gap: 20px;">
+            
+            <!-- Row 1: Days -->
+            <div>
+               <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 12px;">
+                  <span class="material-icons-round" style="font-size: 18px; color: var(--brand-primary);">calendar_today</span>
+                  <span class="section-overline" style="margin: 0; color: var(--text-primary);">Selecciona el Día</span>
+               </div>
+               <div id="day-selector" class="day-selector" style="margin-bottom: 0;">
+                 <!-- Days rendered by JS -->
+               </div>
+            </div>
+
+            <!-- Divider -->
+            <div style="height: 1px; background: var(--divider); width: 100%;"></div>
+
+            <!-- Row 2: Search & Filter -->
+            <div>
+               <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 12px;">
+                  <span class="material-icons-round" style="font-size: 18px; color: var(--brand-primary);">filter_list</span>
+                  <span class="section-overline" style="margin: 0; color: var(--text-primary);">Filtrar Clientes</span>
+               </div>
+               
+               <div class="search-container control-grid" style="position: static; background: transparent; box-shadow: none; margin-bottom: 0;">
+                   <!-- Search Input -->
+                   <div class="m3-search-bar m3-search-bar-compact" style="height: 50px; border-radius: 12px; background: var(--bg-page); border: none;">
+                      <span class="material-icons-round search-icon">search</span>
+                      <input type="text" 
+                             id="client-search" 
+                             class="m3-search-input" 
+                             placeholder="Buscar por nombre o código..." 
+                             oninput="App.onSearchInput(this.value)"
+                             style="background: transparent;">
+                      <span class="material-icons-round clear-icon" onclick="App.clearSearch()">close</span>
+                   </div>
+                   
+                   <!-- Filter Dropdown -->
+                   <div style="position: relative; height: 50px;">
+                     <select id="visibility-filter" onchange="App.applyFilters()" 
+                             style="width: 100%; height: 100%; padding: 0 40px 0 16px; border-radius: 12px; 
+                                    border: none; background: var(--bg-page); 
+                                    font-family: inherit; font-size: 14px; color: var(--text-primary); 
+                                    appearance: none; cursor: pointer;">
+                        <option value="">Todo el mobilario</option>
+                     </select>
+                     <span class="material-icons-round" style="position: absolute; right: 12px; top: 14px; pointer-events: none; color: var(--text-secondary);">expand_more</span>
+                   </div>
+                   
+                   <!-- Botón Ver Todos los Clientes -->
+                   <button id="show-all-btn" 
+                           class="m3-btn" 
+                           onclick="App.showAllClients()"
+                           style="width: 100%; height: 50px; background: var(--bg-page); 
+                                  color: var(--text-primary); border: none; border-radius: 12px; font-weight: 600; 
+                                  display: flex; align-items: center; justify-content: center; gap: 8px;">
+                      <span class="material-icons-round">event_available</span>
+                      Ver Todos los Clientes
+                   </button>
+               </div>
+            </div>
+          </div>
+          
+          <!-- Active Filters Display -->
+          <div id="active-filters-container" class="hidden" style="margin-bottom: 16px;">
+            <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 8px;">
+              <span class="material-icons-round" style="font-size: 16px; color: var(--text-secondary);">filter_alt</span>
+              <span style="font-size: 13px; font-weight: 600; color: var(--text-secondary);">Filtros Activos:</span>
+            </div>
+            <div id="active-filters-chips" style="display: flex; gap: 8px; flex-wrap: wrap; overflow-x: auto;">
+              <!-- Chips rendered by JS -->
+            </div>
+          </div>
+          
+          <!-- Clients Section (Surface Panel) -->
+          <div class="surface-panel">
+            <div class="panel-header">
+               <span class="material-icons-round" style="color: var(--brand-primary); font-size: 24px;" id="client-header-icon">calendar_today</span>
+               <h3 id="client-header-title" class="panel-title">Clientes</h3>
+               <span id="client-header-count" class="panel-badge">0</span>
+            </div>
+            
+            <div id="client-grid" class="dashboard-grid">
+               <div class="empty-state">
+                 <span class="material-icons-round">touch_app</span>
+                 <p>Selecciona un día para ver tus clientes.</p>
+               </div>
+            </div>
+          </div>
+          
+          <!-- Implementation Tracking Access -->
+          <div class="surface-panel" style="margin-top: 24px;">
+             <h3 class="section-title">Seguimiento a Implementaciones</h3>
+             <button class="m3-btn m3-btn-filled" onclick="App.navigate('dialogues')" 
+                     style="width: 100%; height: 50px; background: var(--brand-primary); color: white; 
+                            border: none; border-radius: 12px; font-weight: 600; font-size: 16px;
+                            display: flex; align-items: center; justify-content: center; gap: 8px;">
+                <span class="material-icons-round">visibility</span>
+                Ver Todo
+             </button>
+          </div>
+        </div>
+      </div> <!-- CLOSES home-screen -->
+      </div> <!-- CLOSES view-clients -->
+      
+      <!-- CATALOG VIEW (Grid) -->
+      <div id="view-catalog" class="view-container hidden">
+         <div class="home-screen">
+            <div class="brand-header-small" style="justify-content: flex-start; gap: 16px; margin-bottom: 24px;">
+              <button class="logout-btn" onclick="App.navigate('home')" title="Volver">
+                <span class="material-icons-round">arrow_back</span>
+              </button>
+              <h2 style="font-size: 24px; font-weight: 700; color: var(--brand-primary); margin: 0;">Catálogo</h2>
+            </div>
+            
+            <div id="catalog-grid" class="dashboard-grid">
+               <!-- Catalog rendered by JS -->
+            </div>
+         </div>
+      </div>
+
+      <!-- CATALOG DETAIL VIEW -->
+      <div id="view-catalog-detail" class="view-container hidden">
+         <div class="home-screen">
+            <div class="brand-header-small" style="justify-content: flex-start; gap: 16px; margin-bottom: 16px;">
+              <button class="logout-btn" onclick="App.navigate('catalog')" title="Volver">
+                <span class="material-icons-round">arrow_back</span>
+              </button>
+              <h2 style="font-size: 20px; font-weight: 700; color: var(--text-primary);">Detalle de Visibilidad</h2>
+            </div>
+            
+            <div id="catalog-detail-content" style="max-width: 600px; margin: 0 auto; width: 100%;">
+               <!-- Detail Content Rendered JS -->
+            </div>
+         </div>
+      </div>
+      
+      <!-- CLIENT DETAIL VIEW -->
+      <div id="view-client-detail" class="view-container hidden">
+        <div class="home-screen">
+           <!-- Header Detail -->
+           <div class="brand-header-small" style="justify-content: flex-start; gap: 16px; margin-bottom: 24px;">
+            <button class="logout-btn" onclick="App.navigate('clients')" title="Volver">
+              <span class="material-icons-round">arrow_back</span>
+            </button>
+            <h2 style="font-size: 20px; font-weight: 700; color: var(--text-primary);">Detalles del Cliente</h2>
+          </div>
+          
+          <!-- Detail Content (Full Width) -->
+          <div id="detail-content" style="width: 100%; margin: 0 auto;">
+             <!-- Details rendered here -->
+          </div>
+        </div>
+      </div>
+
+      <!-- DIALOGUES VIEW (New Module) -->
+      <div id="view-dialogues" class="view-container hidden">
+         <div class="home-screen">
+             <!-- Header -->
+             <div class="brand-header-small" style="justify-content: flex-start; gap: 16px; margin-bottom: 24px;">
+                <button class="logout-btn" onclick="App.navigate('home')" title="Volver">
+                   <span class="material-icons-round">arrow_back</span>
+                </button>
+                <h2 style="font-size: 24px; font-weight: 700; color: var(--brand-primary); margin: 0;">Diálogos de Valor</h2>
+             </div>
+
+             <!-- Carousel Content -->
+             <div class="dialogue-carousel" style="overflow-x: auto; padding-bottom: 16px; display: flex; flex-direction: column; gap: 16px;">
+                <!-- Changing layout slightly for full-page view: Vertical List or Grid? 
+                     User asked for 'Dialogos de Valor' module. Let's make it a nice vertical list of cards for mobile readability -->
+                
+                <!-- Card 1 -->
+                <div class="dialogue-card" style="flex: auto; background-color: #F8F9FA; width: 100%;">
+                   <div class="dialogue-icon" style="background-color: #E8F0FE; color: #1967D2;">🚀</div>
+                   <h4 class="dialogue-title" style="font-size: 18px;">Autopista de Crecimiento</h4>
+                   <p class="dialogue-body" style="font-size: 15px;">Somos una autopista para el <b>Portafolio Snackero</b>. Contamos con +240 referencias activas y +125 referencias infaltables.</p>
+                </div>
+                
+                <!-- Card 2 -->
+                <div class="dialogue-card" style="flex: auto; background-color: #FFF8E1; width: 100%;">
+                   <div class="dialogue-icon" style="background-color: #FEF7E0; color: #F9AB00;">🎯</div>
+                   <h4 class="dialogue-title" style="font-size: 18px;">Nuestra Meta 2026</h4>
+                   <p class="dialogue-body" style="font-size: 15px;">Debemos colocar <b>35.000 nuevos snackeros</b> en los 7 segmentos foco (Tiendas, Consumo Local, Masivo, Droguerías...).</p>
+                </div>
+
+                <!-- Card 3 -->
+                <div class="dialogue-card" style="flex: auto; background-color: #E6F4EA; width: 100%;">
+                   <div class="dialogue-icon" style="background-color: #CEEAD6; color: #137333;">💰</div>
+                   <h4 class="dialogue-title" style="font-size: 18px;">Impacto Económico</h4>
+                   <p class="dialogue-body" style="font-size: 15px;">En 2026 traeremos ventas de <b>+$266.000 Millones</b>, aportando a los objetivos de ventas, volumen y share de mercado.</p>
+                </div>
+
+                <!-- Card 4 -->
+                <div class="dialogue-card" style="flex: auto; background-color: #FCE8E6; width: 100%;">
+                   <div class="dialogue-icon" style="background-color: #FAD2CF; color: #C5221F;">✅</div>
+                   <h4 class="dialogue-title" style="font-size: 18px;">Venta Rentable</h4>
+                   <p class="dialogue-body" style="font-size: 15px;">Aseguramos la venta rentable gestionando: Registro inmediato, ubicación en clientes correctos, portafolio garantizado y cero contaminación.</p>
+                </div>
+             </div>
+         </div>
+      </div>
+
+      <!-- WIZARD MODAL (Hidden by default) -->
+      <div id="wizard-modal" class="m3-overlay">
+         <div class="m3-dialog" style="width: 90%; max-width: 500px; max-height: 85vh; overflow-y: auto;">
+            <div id="wizard-content">
+              <!-- Dynamic Wizard Content -->
+            </div>
+         </div>
+      </div>
+
+      <!-- AR MODAL (Full Screen) -->
+      <div id="ar-modal" class="m3-overlay" style="z-index: 200;">
+         <div style="width: 100%; height: 100%; background: #202124; display: flex; flex-direction: column;">
+             <div style="padding: 16px; display: flex; justify-content: space-between; align-items: center; z-index: 10; position: absolute; top: 0; left: 0; right: 0; background: linear-gradient(to bottom, rgba(0,0,0,0.5), transparent);">
+                 <h2 style="color: white; margin: 0; font-size: 16px; font-weight: 500; text-shadow: 0 1px 2px rgba(0,0,0,0.5);">Modo AR</h2>
+                 <button onclick="App.closeArView()" style="background: rgba(0,0,0,0.4); backdrop-filter: blur(4px); border: 1px solid rgba(255,255,255,0.2); border-radius: 50%; width: 40px; height: 40px; color: white; display: flex; align-items: center; justify-content: center; cursor: pointer;">
+                    <span class="material-icons-round">close</span>
+                 </button>
+             </div>
+             
+             <!-- Viewer Container -->
+             <div style="flex: 1; position: relative; width: 100%; height: 100%;" id="ar-viewer-container">
+                 <div class="loader-ring" style="position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); border-color: rgba(255,255,255,0.2); border-top-color: var(--brand-accent);"></div>
+                 <p style="position: absolute; top: 60%; left: 50%; transform: translate(-50%, -50%); color: rgba(255,255,255,0.7); font-size: 14px;">Cargando modelo 3D...</p>
+             </div>
+         </div>
+      </div>
+    </div>
+
+    <!-- Application Logic -->
+    <script>
+      // Global State
+      
+      // ===== IndexedDB AR Model Cache Manager =====
+      const ARCache = {
+        dbName: 'ARSnackermania',
+        storeName: 'models',
+        version: 1,
+        db: null,
+        
+        async init() {
+          if (this.db) return this.db;
+          
+          return new Promise((resolve, reject) => {
+            const request = indexedDB.open(this.dbName, this.version);
+            
+            request.onerror = () => reject(request.error);
+            request.onsuccess = () => {
+              this.db = request.result;
+              resolve(this.db);
+            };
+            
+            request.onupgradeneeded = (event) => {
+              const db = event.target.result;
+              if (!db.objectStoreNames.contains(this.storeName)) {
+                const objectStore = db.createObjectStore(this.storeName, { keyPath: 'id' });
+                objectStore.createIndex('timestamp', 'timestamp', { unique: false });
+              }
+            };
+          });
+        },
+        
+        async saveModel(id, blob, metadata = {}) {
+          const db = await this.init();
+          return new Promise((resolve, reject) => {
+            const transaction = db.transaction([this.storeName], 'readwrite');
+            const store = transaction.objectStore(this.storeName);
+            
+            const data = {
+              id: id,
+              blob: blob,
+              metadata: {
+                ...metadata,
+                timestamp: Date.now(),
+                size: blob.size
+              }
+            };
+            
+            const request = store.put(data);
+            request.onsuccess = () => resolve(data);
+            request.onerror = () => reject(request.error);
+          });
+        },
+        
+        async getModel(id) {
+          const db = await this.init();
+          return new Promise((resolve, reject) => {
+            const transaction = db.transaction([this.storeName], 'readonly');
+            const store = transaction.objectStore(this.storeName);
+            const request = store.get(id);
+            
+            request.onsuccess = () => {
+              const result = request.result;
+              resolve(result ? result.blob : null);
+            };
+            request.onerror = () => reject(request.error);
+          });
+        },
+        
+        async hasModel(id) {
+          const db = await this.init();
+          return new Promise((resolve, reject) => {
+            const transaction = db.transaction([this.storeName], 'readonly');
+            const store = transaction.objectStore(this.storeName);
+            const request = store.get(id);
+            
+            request.onsuccess = () => resolve(!!request.result);
+            request.onerror = () => reject(request.error);
+          });
+        },
+        
+        async getAllModelKeys() {
+          const db = await this.init();
+          return new Promise((resolve, reject) => {
+            const transaction = db.transaction([this.storeName], 'readonly');
+            const store = transaction.objectStore(this.storeName);
+            const request = store.getAllKeys();
+            
+            request.onsuccess = () => resolve(request.result);
+            request.onerror = () => reject(request.error);
+          });
+        },
+        
+        async clearCache() {
+          const db = await this.init();
+          return new Promise((resolve, reject) => {
+            const transaction = db.transaction([this.storeName], 'readwrite');
+            const store = transaction.objectStore(this.storeName);
+            const request = store.clear();
+            
+            request.onsuccess = () => resolve();
+            request.onerror = () => reject(request.error);
+          });
+        }
+      };
+      
+      const App = {
+        user: null,
+        
+        // --- LOGIC STATE ---
+        allClients: [],
+        currentFilteredClients: [],
+        state: {
+          selectedDay: null, // 'l', 'm', ... or null
+          searchQuery: ''    // string
+        },
+
+        // --- CATALOG DATA ---
+        catalog: [
+          { 
+            name: "REJILLA SNACKERA", 
+            arModelId: "1pKs3LTLdfrvMHnEybFG4fAtUBxV1DjaE", 
+            githubUrl: "https://raw.githubusercontent.com/YOUR_GITHUB_USER/YOUR_REPO_NAME/main/assets/models/REJILLA%20SNACKERA.glb",
+            scale: "0.2 0.2 0.2", // Tuning: Start small
+            images: [
+              "https://drive.google.com/thumbnail?id=1sZuPrbiyLDCm4lE5Up7ByxHUqLYkqCOM&sz=w800",
+              "https://drive.google.com/thumbnail?id=1HHm1TJZrjfvE9cJGYDXlfabl7qsxGeiL&sz=w800",
+              "https://drive.google.com/thumbnail?id=1LkncPPc07p-6sUQs-I-tO2WGaVxShGR0&sz=w800"
+            ]
+          },
+          { 
+            name: "SNACKERO PISO PEQUENO PLASTICO", 
+            arModelId: "18BY5gVwn3Gjqovq0SoOTr5IPOo2VVnZu",
+            githubUrl: "https://raw.githubusercontent.com/YOUR_GITHUB_USER/YOUR_REPO_NAME/main/assets/models/SNACKERO%20PISO%20PEQUENO%20PLASTICO.glb",
+            scale: "0.2 0.2 0.2",
+            images: [
+              "https://drive.google.com/thumbnail?id=1N8PB8Mmka7cDZ2I61VNvB0quS1yJ5AF1&sz=w800",
+              "https://drive.google.com/thumbnail?id=1lhHpcFUZRgqUs2xHVNhQrRJEyymDwC-7&sz=w800",
+              "https://drive.google.com/thumbnail?id=1f8VPj-KsYWJWzYkBrE_L0Y7gPQKEITBb&sz=w800",
+              "https://drive.google.com/thumbnail?id=19K54KT6yBvjz09n62scJjPvXJxZ4ppp3&sz=w800"
+            ]
+          },
+          { 
+            name: "SNACKERO PISO MEDIANO PLASTICO", 
+            arModelId: "145YZjqqO7tkzjZKE9V9nvDAdsTt7y9yY",
+            githubUrl: "https://raw.githubusercontent.com/YOUR_GITHUB_USER/YOUR_REPO_NAME/main/assets/models/SNACKERO%20PISO%20MEDIANO%20PLASTICO.glb",
+            scale: "0.2 0.2 0.2",
+            images: [
+              "https://drive.google.com/thumbnail?id=1Ij_6xH7AutdU7q2aj2DxkMDRA_qt4gwa&sz=w800",
+              "https://drive.google.com/thumbnail?id=18rIuBJRUb2NJwgEkbSnYVp_ZzZzPeJLN&sz=w800",
+              "https://drive.google.com/thumbnail?id=1yhnn8EHL36-vHoHhvmcb0rveyWotyrPv&sz=w800",
+              "https://drive.google.com/thumbnail?id=1szaAd5MwwPaqwlGmuAgfiVbfyZcciqsc&sz=w800",
+              "https://drive.google.com/thumbnail?id=1H-hURE-y-zlPsRyyl-2qbH14Bil80Qmd&sz=w800"
+            ]
+          },
+          { 
+            name: "ARETE SNACKERO PLASTICO", 
+            arModelId: "1tRyCyeD7KkwQsKMHnkTEa0dNMU64qYNI",
+            githubUrl: "https://raw.githubusercontent.com/YOUR_GITHUB_USER/YOUR_REPO_NAME/main/assets/models/ARETE%20SNACKERO%20PLASTICO.glb",
+            scale: "0.2 0.2 0.2",
+            images: [
+              "https://drive.google.com/thumbnail?id=1RovKSKJAMMtqYq9h0PMiA4adtwnPWYAc&sz=w800",
+              "https://drive.google.com/thumbnail?id=1i7dYu2ZHseSwfmiw6VFRxmJgAIwU5jZu&sz=w800",
+              "https://drive.google.com/thumbnail?id=1pE2WAJjXSfNHoh4QrVcucfivEoms9H6C&sz=w800"
+            ]
+          },
+          { 
+            name: "SNACKERO SU CON GANCHERAS", 
+            arModelId: "1AyxKsDOEkwIpR6SaotrVhYoVW6G5YQ8P",
+            githubUrl: "https://raw.githubusercontent.com/YOUR_GITHUB_USER/YOUR_REPO_NAME/main/assets/models/SNACKERO%20SU%20CON%20GANCHERAS.glb",
+            scale: "0.2 0.2 0.2",
+            images: [
+              "https://drive.google.com/thumbnail?id=1GNYwnGQYY8SRQM5MAshOeLTQMQ2WwPWX&sz=w800"
+            ]
+          },
+          { 
+            name: "SNACKERO SU SENCILLO", 
+            images: [
+              "https://drive.google.com/thumbnail?id=1Zm4c05bSxADOQlrO2S0I2FukKwq159rT&sz=w800"
+            ]
+          }
+        ],
+        
+         // Check AR Cache Status and Update UI
+         checkARCacheStatus: async function() {
+           const description = document.getElementById('sync-description');
+           if (!description) return;
+           
+           try {
+             await ARCache.init();
+             const totalModels = this.catalog.filter(item => item.arModelId).length;
+             let cachedCount = 0;
+             
+             for (const item of this.catalog) {
+               if (item.arModelId && await ARCache.hasModel(item.arModelId)) {
+                 cachedCount++;
+               }
+             }
+             
+             if (cachedCount === 0) {
+               description.textContent = 'Descargar ' + totalModels + ' modelos AR para uso offline';
+             } else if (cachedCount === totalModels) {
+               description.textContent = '✓ Todos los modelos descargados (' + cachedCount + '/' + totalModels + ')';
+               description.style.color = 'var(--brand-primary)';
+             } else {
+               description.textContent = cachedCount + '/' + totalModels + ' modelos descargados. Toca para completar';
+               description.style.color = 'var(--text-secondary)';
+             }
+           } catch(error) {
+             console.error('Error checking cache status:', error);
+             description.textContent = 'Descargar modelos AR para uso offline';
+           }
+         },
+        
+        openArView: async function(modelId, title, scale = '1 1 1') {
+            const container = document.getElementById('ar-viewer-container');
+            const modal = document.getElementById('ar-modal');
+            
+            // Show Modal with loading state
+            modal.classList.add('open');
+            container.innerHTML = `
+                 <div style="display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100%;">
+                   <span class="material-icons-round" style="font-size: 48px; color: var(--brand-primary); animation: spin 1s linear infinite;">sync</span>
+                   <p style="margin-top: 16px; color: var(--text-secondary);">Cargando modelo AR...</p>
+                 </div>
+            `;
+            
+            try {
+              await ARCache.init();
+              
+              let modelUrl;
+              
+              // Check if model is cached in IndexedDB
+              if (await ARCache.hasModel(modelId)) {
+                console.log('AR Model loaded from IndexedDB cache');
+                const blob = await ARCache.getModel(modelId);
+                modelUrl = URL.createObjectURL(blob);
+              } else {
+                console.log('AR Model not cached, downloading...');
+                
+                // Lookup item to check for GitHub URL
+                const item = this.catalog.find(i => i.arModelId === modelId);
+                const url = (item && item.githubUrl) ? item.githubUrl : 'https://drive.google.com/uc?export=download&id=' + modelId;
+                
+                const response = await fetch(url);
+                
+                if (!response.ok) {
+                  throw new Error('Failed to download model from Drive');
+                }
+                
+                const blob = await response.blob();
+                
+                // Save to IndexedDB for future use
+                await ARCache.saveModel(modelId, blob, {
+                  title: title,
+                  timestamp: Date.now()
+                });
+                
+                console.log('AR Model cached to IndexedDB');
+                modelUrl = URL.createObjectURL(blob);
+              }
+              
+              // Render model viewer
+              this.renderModelViewer(modelUrl, title, scale);
+              
+            } catch(error) {
+              console.error('AR loading error:', error);
+              const errorMsg = error.message || 'Error desconocido';
+              container.innerHTML = 
+                '<div style="text-align: center; padding: 20px;">' +
+                  '<span class="material-icons-round" style="font-size: 48px; color: #d32f2f;">error</span>' +
+                  '<p style="margin-top: 16px; color: var(--text-secondary);">Error al cargar modelo AR</p>' +
+                  '<p style="font-size: 12px; color: var(--text-secondary); margin-top: 8px;">' + errorMsg + '</p>' +
+                  '<button onclick="App.closeArView()" class="m3-btn m3-btn-outlined" style="margin-top: 16px;">Cerrar</button>' +
+                '</div>';
+            }
+        },
+        
+        renderModelViewer: function(modelUrl, title = 'Modelo 3D', scale = '1 1 1') {
+            const viewer = document.getElementById('ar-viewer-container');
+            if (!viewer) return;
+            
+            // Detect device type to use appropriate AR mode
+            const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) && !window.MSStream;
+            const isAndroid = /Android/.test(navigator.userAgent);
+            
+            // Set AR modes based on device capability
+            let arModes = 'webxr scene-viewer quick-look';
+            if (isIOS) {
+                arModes = 'quick-look'; // iOS only supports Quick Look
+            } else if (isAndroid) {
+                arModes = 'scene-viewer'; // Android only supports Scene Viewer
+            }
+            
+            viewer.innerHTML = `
+                <model-viewer
+                    src="${modelUrl}"
+                    alt="${title}"
+                    scale="${scale}"
+                    ar
+                    ar-modes="${arModes}"
+                    ar-placement="floor"
+                    camera-controls
+                    auto-rotate
+                    shadow-intensity="1"
+                    style="width: 100%; height: 100%; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);"
+                    camera-orbit="0deg 75deg 2.5m"
+                    field-of-view="30deg"
+                    min-camera-orbit="auto auto 1m"
+                    max-camera-orbit="auto auto 10m"
+                >
+                </model-viewer>
+                <div style="position: absolute; bottom: 32px; left: 0; right: 0; text-align: center; pointer-events: none;">
+                    <span class="material-icons-round" style="color: white; font-size: 32px; opacity: 0.8; animation: rotate-icon 2s infinite linear;">screen_rotation</span>
+                    <p style="color: rgba(255,255,255,0.8); font-size: 12px; margin-top: 8px; text-shadow: 0 2px 4px rgba(0,0,0,0.5);">Mueve tu teléfono para detectar el piso</p>
+                </div>
+             `;
+        },
+        
+        closeArView: function() {
+            document.getElementById('ar-modal').classList.remove('open');
+            document.getElementById('ar-viewer-container').innerHTML = ''; // Clean up WebGL context potentially
+        },
+        
+        // Sync AR Models to IndexedDB (Optimized - Direct Drive Downloads)
+        // Robust Sync with Queue, Retries and Fallback
+        syncARModels: async function() {
+          const progressContainer = document.getElementById('sync-progress');
+          const progressBar = document.getElementById('sync-progress-bar');
+          const status = document.getElementById('sync-status');
+          
+          if (!progressContainer || !progressBar || !status) return;
+          
+          progressContainer.classList.remove('hidden');
+          progressBar.style.width = '0%';
+          status.textContent = 'Iniciando sincronización robusta...';
+          
+          try {
+            await ARCache.init();
+            const modelsToDownload = this.catalog.filter(item => item.arModelId);
+            
+            if (modelsToDownload.length === 0) {
+              status.textContent = 'No hay modelos para sincronizar';
+              setTimeout(() => progressContainer.classList.add('hidden'), 2000);
+              return;
+            }
+            
+            // Stats
+            let total = modelsToDownload.length;
+            let processed = 0;
+            let downloadCount = 0;
+            let cachedCount = 0;
+            let failedCount = 0;
+            
+            // Helper to update UI
+            const updateUI = (text) => {
+               const percentage = Math.round((processed / total) * 100);
+               progressBar.style.width = percentage + '%';
+               status.textContent = text + ` (${processed}/${total})`;
+            };
+
+            // Queue Processor (Limit concurrency to 2 to be safe)
+            const MAX_CONCURRENCY = 2;
+            const queue = [...modelsToDownload];
+            
+            const processItem = async (item) => {
+                const modelId = item.arModelId;
+                
+                // 1. Check Cache
+                if (await ARCache.hasModel(modelId)) {
+                   cachedCount++;
+                   processed++;
+                   updateUI(`Verificado: ${item.name}`);
+                   return;
+                }
+
+                // 2. Try Download with Retries
+                let attempts = 0;
+                const maxAttempts = 3;
+                let success = false;
+                
+                while(attempts < maxAttempts && !success) {
+                   attempts++;
+                   try {
+                     updateUI(`Descargando ${item.name} (Intento ${attempts})...`);
+                     
+                     // Method A: Direct Fetch (Fastest) - Prefer GitHub if available
+                     try {
+                        const url = item.githubUrl ? item.githubUrl : 'https://drive.google.com/uc?export=download&id=' + modelId;
+                        const response = await fetch(url);
+                        if (!response.ok) throw new Error('HTTP ' + response.status);
+                        const blob = await response.blob();
+                        await ARCache.saveModel(modelId, blob, { name: item.name, timestamp: Date.now() });
+                        success = true;
+                     } catch(directError) {
+                        console.warn(`Direct download failed for ${item.name} (CORS/Network), switching to Backend Proxy...`);
+                        status.textContent = `Descargando (Proxy): ${item.name}...`;
+                        
+                        // Method B: Backend Proxy (Robust Fallback)
+                        // Use promise wrapper for google.script.run
+                        const backendData = await new Promise((resolve, reject) => {
+                           google.script.run
+                             .withSuccessHandler(resolve)
+                             .withFailureHandler(reject)
+                             .getArModelContent(modelId);
+                        });
+                        
+                        if (!backendData.success) throw new Error(backendData.error);
+                        
+                        // Convert Base64 back to Blob
+                        const byteCharacters = atob(backendData.data);
+                        const byteNumbers = new Array(byteCharacters.length);
+                        for (let i = 0; i < byteCharacters.length; i++) {
+                           byteNumbers[i] = byteCharacters.charCodeAt(i);
+                        }
+                        const byteArray = new Uint8Array(byteNumbers);
+                        const blob = new Blob([byteArray], { type: backendData.mimeType || 'model/gltf-binary' });
+                        
+                        await ARCache.saveModel(modelId, blob, { name: item.name, timestamp: Date.now() });
+                        success = true;
+                     }
+                   } catch (err) {
+                     console.error(`Attempt ${attempts} failed for ${item.name}:`, err);
+                     if (attempts < maxAttempts) await new Promise(r => setTimeout(r, 1000)); // Wait 1s before retry
+                   }
+                }
+                
+                if (success) {
+                   downloadCount++;
+                } else {
+                   failedCount++;
+                   console.error(`Final failure for ${item.name}`);
+                }
+                processed++;
+            };
+
+            // Run Worker Pool
+            const next = async () => {
+                if (queue.length === 0) return;
+                const item = queue.shift();
+                await processItem(item);
+                await next();
+            };
+
+            const workers = Array(Math.min(total, MAX_CONCURRENCY)).fill(null).map(() => next());
+            await Promise.all(workers);
+
+            // Final Status
+            progressBar.style.width = '100%';
+            if (failedCount === 0) {
+               status.textContent = `✓ Éxito: ${downloadCount} descargados, ${cachedCount} verificados.`;
+               status.style.color = 'var(--brand-primary)';
+               if (this.checkARCacheStatus) this.checkARCacheStatus();
+            } else {
+               status.textContent = `⚠ Terminado: ${downloadCount} OK, ${failedCount} fallaron. Intenta de nuevo.`;
+               status.style.color = '#f57c00'; // Orange
+            }
+            
+            // Auto hide
+            const self = this;
+            setTimeout(() => {
+              progressContainer.classList.add('hidden');
+              progressBar.style.width = '0%';
+              self.checkARCacheStatus();
+            }, 4000);
+            
+          } catch(error) {
+            console.error('Critical Sync Error:', error);
+            status.textContent = 'Error crítico en sincronización';
+            setTimeout(() => progressContainer.classList.add('hidden'), 5000);
+          }
+        },
+        
+        // Helper to get image URL by name match (Restored)
+        getImageForVisibility: function(name) {
+           if (!name) return null;
+           const match = this.catalog.find(i => i.name.toUpperCase().trim() === name.toUpperCase().trim());
+           return match && match.images && match.images.length > 0 ? match.images[0] : null;
+        },
+
+        init: function() {
+          console.log("App.init() started");
+          const savedUser = localStorage.getItem('snackermania_user');
+          if (savedUser) {
+             console.log("User found in localStorage");
+             const userData = JSON.parse(savedUser);
+             this.verifySession(userData);
+          } else {
+             console.log("No user in localStorage, redirecting to login");
+             this.hideSplash();
+             this.navigate('login');
+          }
+        },
+        
+        hideSplash: function() {
+           const splash = document.getElementById('splash-screen');
+           if (splash) {
+              splash.style.opacity = '0';
+              setTimeout(() => {
+                 splash.style.display = 'none';
+              }, 500);
+           }
+        },
+
+        verifySession: function(localData) {
+           console.log("Verifying session for:", localData.cedula);
+           google.script.run
+             .withSuccessHandler((res) => {
+                console.log("Session verification result:", res);
+                if (res.success && res.cedula === localData.cedula) {
+                   this.onLoginSuccess(res);
+                   this.hideSplash();
+                } else {
+                   console.warn("Session invalid or mismatch");
+                   localStorage.removeItem('snackermania_user');
+                   this.hideSplash(); 
+                   this.navigate('login');
+                }
+             })
+             .withFailureHandler((err) => {
+                console.error("Session verification failed:", err);
+                localStorage.removeItem('snackermania_user');
+                this.hideSplash(); 
+                this.navigate('login');
+             })
+             .checkUserAccess();
+        },
+
+        navigate: function(viewId) {
+          console.log("%c Navigating to: " + viewId, "color: blue; font-weight: bold;");
+          
+          // Hide all views first
+          const containers = document.querySelectorAll('.view-container');
+          console.log(`Found ${containers.length} view containers.`);
+          
+          containers.forEach(el => {
+             console.log(`Hiding view: ${el.id}`);
+             el.classList.add('hidden');
+             el.classList.remove('fade-in'); 
+             el.style.display = 'none'; // FORCE HIDE
+          });
+          
+          const target = document.getElementById('view-' + viewId);
+          if (target) {
+            console.log("Target view found:", target);
+            // Force reflow for animation restart
+            void target.offsetWidth; 
+            
+            target.style.display = 'flex'; // FORCE SHOW (restore flex)
+            target.classList.remove('hidden');
+            target.classList.add('fade-in'); 
+            
+            // Logic triggers
+            if (viewId === 'clients') {
+                console.log("Triggering loadClients...");
+                this.loadClients();
+            } else if (viewId === 'catalog') {
+                console.log("Triggering renderCatalog...");
+                this.renderCatalog();
+            } else if (viewId === 'home') {
+                console.log("Home view activated");
+                this.checkARCacheStatus();
+                this.updateHomeDate();
+            }
+          } else {
+            console.error("CRITICAL: View target not found for ID:", 'view-' + viewId);
+          }
+        },
+
+        updateHomeDate: function() {
+           const now = new Date();
+           const options = { weekday: 'long', day: 'numeric', month: 'long' };
+           const dateStr = now.toLocaleDateString('es-ES', options);
+           // Capitalize first letter
+           const finalStr = dateStr.charAt(0).toUpperCase() + dateStr.slice(1);
+           const dateEl = document.getElementById('home-date');
+           if(dateEl) dateEl.textContent = finalStr;
+
+           // Ensure username is visible
+           const userEl = document.getElementById('home-username');
+           if(userEl && this.user) userEl.textContent = this.user.name.split(' ')[0];
+        },
+        
+// --- CATALOG LOGIC ---
+        renderCatalog: function() {
+           console.log("%c Rendering Catalog...", "color: purple; font-weight: bold;");
+           const grid = document.getElementById('catalog-grid');
+           
+           if (!grid) {
+              console.error("CRITICAL: Catalog grid element #catalog-grid NOT FOUND in DOM");
+              return;
+           }
+
+           // Smart Catalog: Ensure clients are loaded for cross-referencing
+           if (!this.allClients || !Array.isArray(this.allClients)) {
+               console.log("Smart Catalog: Clients not loaded yet (or invalid). Fetching silently...");
+               
+               google.script.run.withSuccessHandler((res) => {
+                   if (res && res.success && Array.isArray(res.clients)) {
+                       this.allClients = res.clients;
+                       this.renderCatalog(); 
+                   }
+               }).getMyClients();
+               
+               // Show temporary loading state
+               grid.innerHTML = '<div style="grid-column: 1/-1; text-align: center; padding: 20px;"><div class="loader-ring"></div><p>Analizando catálogo...</p></div>';
+               return;
+           }
+                      
+            if (!this.catalog || this.catalog.length === 0) {
+               grid.innerHTML = '<div class="empty-state"><p>No hay productos disponibles.</p></div>';
+               return;
+            }
+            
+            let html = '';
+            this.catalog.forEach((item, index) => {
+               // Logic for Smart Badge
+               const matchingClients = this.allClients.filter(c => {
+                   if (!c.suggestedVisibility || c.suggestedVisibility === 'N/A') return false;
+                   const sug = c.suggestedVisibility.toLowerCase();
+                   const prod = item.name.toLowerCase();
+                   return sug.includes(prod) || prod.includes(sug); 
+               });
+               
+               const matchCount = matchingClients.length;
+               const badgeHTML = matchCount > 0 
+                   ? `<div class="suggestion-badge">Sugerido para ${matchCount} clientes</div>` 
+                   : '';
+
+               html += `
+                 <div class="product-card" onclick="App.showCatalogDetail(${index})">
+                   <div class="product-image-container">
+                     <img src="${item.images && item.images[0] ? item.images[0] : ''}" 
+                          class="product-img" 
+                          alt="${item.name}" 
+                           loading="lazy">
+                   </div>
+                   <div class="product-info">
+                     <h3 class="product-title">${item.name}</h3>
+                     ${badgeHTML}
+                   </div>
+                 </div>
+               `;
+            });
+            grid.innerHTML = html;
+        },
+
+        showCatalogDetail: function(index) {
+            const item = this.catalog[index];
+            if (!item) return;
+            const images = item.images || [];
+
+            // AR models load on-demand when user clicks AR button
+            
+            // Find matching clients
+            const matchingClients = this.allClients.filter(c => {
+                if (!c.suggestedVisibility || c.suggestedVisibility === 'N/A') return false;
+                const sug = c.suggestedVisibility.toLowerCase();
+                const prod = item.name.toLowerCase();
+                return sug.includes(prod) || prod.includes(sug); 
+            });
+
+            // ... (Clients HTML logic moved to bottom) ...
+
+            // Build Image Carousel HTML (Standard URL)
+            let imageCarouselHtml = '';
+            
+            if (images.length > 1) {
+                imageCarouselHtml = `
+                   <div class="image-carousel" id="product-carousel" style="position: relative; text-align: center; margin-bottom: 24px;">
+                      <div class="carousel-images" style="position: relative; height: 300px;">
+                         ${images.map((img, idx) => `
+                            <img src="${img}" 
+                                 class="carousel-img" 
+                                 data-index="${idx}"
+                                 onclick="App.openFullscreenImage(${idx})"
+                                 style="display: ${idx === 0 ? 'block' : 'none'}; max-width: 100%; height: 300px; object-fit: contain; filter: drop-shadow(0 4px 12px rgba(0,0,0,0.1)); margin: 0 auto; cursor: zoom-in; transition: transform 0.2s;"
+                                 alt="${item.name}">
+                         `).join('')}
+                      </div>
+                      <h2 style="margin: 16px 0 12px 0; font-size: 22px; color: var(--brand-primary);">${item.name}</h2>
+                      <div class="carousel-dots" style="display: flex; justify-content: center; gap: 8px; margin-top: 12px;">
+                         ${images.map((_, idx) => `
+                            <button class="carousel-dot" 
+                                    data-index="${idx}"
+                                    onclick="App.switchCarouselImage(${idx})"
+                                    style="width: 8px; height: 8px; border-radius: 50%; border: none; background: ${idx === 0 ? 'var(--brand-primary)' : '#D0D0D0'}; cursor: pointer; padding: 0; transition: all 0.2s;">
+                            </button>
+                         `).join('')}
+                      </div>
+                   </div>
+                `;
+            } else {
+                imageCarouselHtml = `
+                   <div style="text-align: center; margin-bottom: 24px;">
+                      <img src="${images[0] || ''}" 
+                           onclick="App.openFullscreenImage(0)"
+                           style="max-width: 100%; height: 300px; object-fit: contain; filter: drop-shadow(0 4px 12px rgba(0,0,0,0.1)); cursor: zoom-in; transition: transform 0.2s;"
+                           alt="${item.name}">
+                      <h2 style="margin: 16px 0 0 0; font-size: 22px; color: var(--brand-primary);">${item.name}</h2>
+                   </div>
+                `;
+            }
+
+            // Render Fullscreen Content
+            const container = document.getElementById('product-detail-content');
+            
+            // Build AR Button if model exists
+            let arButtonHtml = '';
+            if (item.arModelId) {
+                arButtonHtml = `
+                    <div style="margin-bottom: 24px;">
+                      <button class="m3-btn" style="width: 100%; background-color: #E6F4EA; color: #137333; font-weight: 600; border: 1px solid #CEEAD6; height: 48px; border-radius: 24px; display: flex; align-items: center; justify-content: center; gap: 8px;" onclick="App.openArView('${item.arModelId}', '${item.name}', '${item.scale || '1 1 1'}')">
+                          <span class="material-icons-round">view_in_ar</span>
+                          <span>Ver en tu espacio</span>
+                      </button>
+                    </div>
+                `;
+            }
+
+            // Update client click handler to use new wizard flow (we'll update openWizard next)
+            let clientsHtml = '';
+            if (matchingClients.length > 0) {
+                clientsHtml = `
+                    <h4 class="section-title" style="margin-top: 24px; font-size: 14px;">Clientes Sugeridos (${matchingClients.length})</h4>
+                    <div style="display: flex; flex-direction: column; gap: 8px;">
+                        ${matchingClients.map(c => `
+                            <div style="display: flex; align-items: center; gap: 12px; padding: 12px; background: white; border: 1px solid var(--md-sys-color-outline-variant); border-radius: 12px;" onclick="App.openWizard('${c.code}')">
+                                <div class="avatar-sm" style="background: var(--brand-secondary); color: var(--brand-primary);">${c.name.charAt(0)}</div>
+                                <div style="flex: 1;">
+                                   <div style="font-weight: 600; font-size: 14px;">${c.name}</div>
+                                   <div style="font-size: 12px; color: var(--text-secondary);">${c.code}</div>
+                                </div>
+                                <span class="material-icons-round" style="color: var(--brand-primary);">arrow_forward</span>
+                            </div>
+                        `).join('')}
+                    </div>
+                `;
+            } else {
+                clientsHtml = `<p class="text-hint" style="margin-top: 16px;">Ningún cliente tiene este producto asignado como sugerencia hoy.</p>`;
+            }
+            
+            container.innerHTML = imageCarouselHtml + arButtonHtml + clientsHtml;
+            
+            // Navigate to view
+            App.navigate('product-detail');
+
+            // Trigger Image Fetching (Placeholder for Standard URL behavior if needed, usually browser handles it)
+            // If using standard URLs, no need for loadSecureImage calls here unless we kept that logic.
+            // Since we reverted to public URLs, we just let the browser load them.
+        },
+
+
+        // Helper to switch carousel images
+        switchCarouselImage: function(toIndex) {
+           const allImages = document.querySelectorAll('.carousel-img');
+           const allDots = document.querySelectorAll('.carousel-dot');
+           
+           allImages.forEach((img, idx) => {
+              img.style.display = idx === toIndex ? 'block' : 'none';
+           });
+           
+           allDots.forEach((dot, idx) => {
+              dot.style.background = idx === toIndex ? 'var(--brand-primary)' : '#D0D0D0';
+           });
+        },
+
+        // --- AR FUNCTIONS ---
+        // (Now handled by modern IndexedDB implementation above)
+
+        closeArView: function() {
+            const arModal = document.getElementById('ar-modal');
+            const container = document.getElementById('ar-viewer-container');
+            if (arModal) arModal.classList.remove('open');
+            
+            // Clear content to save memory but keep cache
+            setTimeout(() => {
+                if (container) container.innerHTML = '<div class="loader-ring"></div>';
+            }, 500);
+            
+            // Re-open wizard? Or just go back to catalog? 
+            // User just said "window does not close", implies he wants to see the AR view cleanly.
+            // Usually valid to just return to catalog state or re-open detail.
+            // For now, we stay on catalog (wizard closed).
+        },
+
+        // Helper to open product gallery by name (from visibility card)
+        openProductGalleryByName: function(productName) {
+           // Find product in catalog by fuzzy match
+           const index = this.catalog.findIndex(item => {
+              const catalogName = item.name.toUpperCase().trim();
+              const searchName = productName.toUpperCase().trim();
+              return catalogName === searchName || 
+                     catalogName.includes(searchName) || 
+                     searchName.includes(catalogName);
+           });
+           
+           if (index !== -1) {
+              this.showCatalogDetail(index);
+           } else {
+              console.warn(`Product not found in catalog: ${productName}`);
+           }
+        },
+
+        // Fullscreen Image Viewer State
+        fullscreenState: {
+           isOpen: false,
+           currentIndex: 0,
+           images: [],
+           scale: 1,
+           touchStartX: 0,
+           touchStartY: 0
+        },
+
+        // Open fullscreen image viewer
+        openFullscreenImage: function(index) {
+           // Get current product from catalog modal
+           const carouselImgs = document.querySelectorAll('.carousel-img');
+           this.fullscreenState.images = Array.from(carouselImgs).map(img => img.src);
+           
+           // If single image, try to extract from visible img
+           if (this.fullscreenState.images.length === 0) {
+              const singleImg = document.querySelector('.image-carousel img, #wizard-content img');
+              if (singleImg && singleImg.src) {
+                 this.fullscreenState.images = [singleImg.src];
+              }
+           }
+           
+           this.fullscreenState.currentIndex = index;
+           this.fullscreenState.isOpen = true;
+           this.fullscreenState.scale = 1;
+           
+           this.renderFullscreenOverlay();
+           this.addSwipeSupport();
+        },
+
+        // Render fullscreen overlay
+        renderFullscreenOverlay: function() {
+           const { currentIndex, images, scale } = this.fullscreenState;
+           
+           let overlayHTML = `
+              <div id="fullscreen-overlay" style="position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; background: rgba(0,0,0,0.95); z-index: 10000; display: flex; align-items: center; justify-content: center; flex-direction: column;">
+                 <!-- Close Button -->
+                 <button onclick="App.closeFullscreenImage()" style="position: absolute; top: 20px; right: 20px; background: rgba(255,255,255,0.2); border: none; border-radius: 50%; width: 48px; height: 48px; color: white; font-size: 24px; cursor: pointer; display: flex; align-items: center; justify-content: center; backdrop-filter: blur(10px);">
+                    <span class="material-icons-round">close</span>
+                 </button>
+                 
+                 <!-- Image Container -->
+                 <div id="fullscreen-image-container" style="max-width: 90vw; max-height: 85vh; display: flex; align-items: center; justify-content: center; position: relative;">
+                    <img id="fullscreen-img" 
+                         src="${images[currentIndex]}" 
+                         style="max-width: 100%; max-height: 85vh; object-fit: contain; transform: scale(${scale}); transition: transform 0.3s ease; cursor: ${scale > 1 ? 'grab' : 'zoom-in'};"
+                         ondblclick="App.toggleZoom()"
+                         draggable="false">
+                 </div>
+                 
+                 <!-- Navigation Dots (if multiple images) -->
+                 ${images.length > 1 ? `
+                    <div style="display: flex; gap: 12px; margin-top: 24px;">
+                       ${images.map((_, idx) => `
+                          <button onclick="App.switchFullscreenImage(${idx})" 
+                                  style="width: 10px; height: 10px; border-radius: 50%; border: 2px solid white; background: ${idx === currentIndex ? 'white' : 'transparent'}; cursor: pointer; padding: 0; transition: all 0.2s;">
+                          </button>
+                       `).join('')}
+                    </div>
+                 ` : ''}
+              </div>
+           `;
+           
+           // Remove existing overlay if any
+           const existing = document.getElementById('fullscreen-overlay');
+           if (existing) existing.remove();
+           
+           // Insert overlay
+           document.body.insertAdjacentHTML('beforeend', overlayHTML);
+           
+           // Prevent body scroll
+           document.body.style.overflow = 'hidden';
+        },
+
+        // Close fullscreen viewer
+        closeFullscreenImage: function() {
+           const overlay = document.getElementById('fullscreen-overlay');
+           if (overlay) {
+              overlay.remove();
+           }
+           this.fullscreenState.isOpen = false;
+           this.fullscreenState.scale = 1;
+           document.body.style.overflow = '';
+        },
+
+        // Toggle zoom on double-tap
+        toggleZoom: function() {
+           const img = document.getElementById('fullscreen-img');
+           if (!img) return;
+           
+           if (this.fullscreenState.scale === 1) {
+              this.fullscreenState.scale = 2;
+           } else {
+              this.fullscreenState.scale = 1;
+           }
+           
+           img.style.transform = `scale(${this.fullscreenState.scale})`;
+           img.style.cursor = this.fullscreenState.scale > 1 ? 'grab' : 'zoom-in';
+        },
+
+        // Switch fullscreen image
+        switchFullscreenImage: function(index) {
+           this.fullscreenState.currentIndex = index;
+           this.fullscreenState.scale = 1;
+           this.renderFullscreenOverlay();
+           this.addSwipeSupport();
+        },
+
+        // Add swipe gesture support
+        addSwipeSupport: function() {
+           const overlay = document.getElementById('fullscreen-overlay');
+           if (!overlay) return;
+           
+           let startX = 0;
+           let startY = 0;
+           
+           overlay.addEventListener('touchstart', (e) => {
+              startX = e.touches[0].clientX;
+              startY = e.touches[0].clientY;
+           });
+           
+           overlay.addEventListener('touchend', (e) => {
+              const endX = e.changedTouches[0].clientX;
+              const endY = e.changedTouches[0].clientY;
+              
+              const diffX = startX - endX;
+              const diffY = startY - endY;
+              
+              // Horizontal swipe is dominant
+              if (Math.abs(diffX) > Math.abs(diffY) && Math.abs(diffX) > 50) {
+                 if (diffX > 0) {
+                    // Swipe left - next image
+                    const nextIndex = (this.fullscreenState.currentIndex + 1) % this.fullscreenState.images.length;
+                    this.switchFullscreenImage(nextIndex);
+                 } else {
+                    // Swipe right - previous image
+                    const prevIndex = (this.fullscreenState.currentIndex - 1 + this.fullscreenState.images.length) % this.fullscreenState.images.length;
+                    this.switchFullscreenImage(prevIndex);
+                 }
+              }
+           });
+           
+           // ESC key to close
+           const escHandler = (e) => {
+              if (e.key === 'Escape' && this.fullscreenState.isOpen) {
+                 this.closeFullscreenImage();
+                 document.removeEventListener('keydown', escHandler);
+              }
+           };
+           document.addEventListener('keydown', escHandler);
+        },
+
+
+        loadClients: function() {
+           const grid = document.getElementById('client-grid');
+           const statsContainer = document.getElementById('implementation-stats');
+           if (!grid) return;
+           
+           this.renderDaySelector();
+           
+           // If data is already fully loaded, just re-render
+           // We add a timestamp check or force reload logic if needed later
+           if (this.allClients && this.allClients.length > 0 && this.implementations) {
+             this.applyFilters();
+             // this.renderImplementationStats(); // Removed - now using Ver Todo button instead 
+             return;
+           }
+           
+           // --- SKELETON LOADING (PREMIUM) ---
+           // We render 4 dummy cards to simulate content (Reduced count)
+           let skeletonHTML = '';
+           for(let i=0; i<4; i++) {
+               skeletonHTML += `
+               <div class="client-card" style="pointer-events: none;">
+                    <div class="card-icon-circle skeleton"></div>
+                    <div class="card-info" style="width: 100%;">
+                       <div class="skeleton skeleton-text" style="width: 60%; height: 20px;"></div>
+                       <div class="skeleton skeleton-text" style="width: 40%;"></div>
+                       <div class="skeleton skeleton-text" style="width: 30%;"></div>
+                    </div>
+               </div>`;
+           }
+           
+           // Wrap client grid in surface panel with dynamic title
+           const clientGridContainer = document.getElementById('client-grid-container'); // This ID might not exist in current markup!
+           // FIX: We already have the structure in HTML, no need to inject it here.
+           // Just update the innerHTML of the grid.
+           grid.innerHTML = skeletonHTML;
+           
+           // Update loading state title
+           const titleEl = document.getElementById('client-header-title');
+           if(titleEl) titleEl.textContent = "Cargando...";
+
+           // Also show skeleton for stats
+           if(statsContainer) {
+              statsContainer.style.display = 'block';
+              statsContainer.innerHTML = `
+                 <div style="display: flex; gap: 16px; overflow-x: auto; padding-bottom: 12px;">
+                    <div class="stat-card skeleton" style="flex: 1; height: 80px;"></div>
+                    <div class="stat-card skeleton" style="flex: 1; height: 80px;"></div>
+                    <div class="stat-card skeleton" style="flex: 1; height: 80px;"></div>
+                 </div>
+              `;
+           }
+            
+           console.log("Fetching unified dashboard data...");
+           
+           google.script.run
+             .withSuccessHandler((res) => {
+                console.log("Dashboard Data response:", res);
+                if (res && res.success) {
+                   // 1. Set Clients
+                   this.allClients = res.clients || [];
+                   
+                   // SMART DEFAULT: Auto-select today if no day selected
+                   if (this.state.selectedDay === null) {
+                       const dayMap = { 1: 'l', 2: 'm', 3: 'w', 4: 'j', 5: 'v', 6: 's' }; // 1=Mon, 6=Sat
+                       const todayIndex = new Date().getDay(); // 0=Sun, 1=Mon
+                       const todayCode = dayMap[todayIndex];
+                       
+                       if (todayCode) {
+                           this.state.selectedDay = todayCode;
+                       } else {
+                           this.state.selectedDay = 'l'; 
+                       }
+                       // FIX: Re-render day selector to show visual highlight!
+                       this.renderDaySelector();
+                   }
+                   
+                   this.state.searchQuery = '';
+                   
+                   // 2. Set Implementations
+                   this.implementations = res.implementations || [];
+                   
+                   // 3. Render
+                   this.renderVisibilityOptions();
+                   this.applyFilters();           // Renders Client Grid
+                   // // this.renderImplementationStats(); // Removed - now using Ver Todo button instead // Removed - now using Ver Todo button instead
+                   
+                } else {
+                   const err = (res && res.error) ? res.error : "Error de comunicación o datos nulos.";
+                   grid.innerHTML = `<div class="empty-state"><p>${err}</p></div>`;
+                   if(statsContainer) statsContainer.innerHTML = '';
+                }
+             })
+             .withFailureHandler((err) => {
+                console.error("Dashboard fetch failed:", err);
+                const msg = err.message || "Error desconocido";
+                grid.innerHTML = `<div class="empty-state"><p>Error de conexión: ${msg}</p></div>`;
+                if(statsContainer) statsContainer.innerHTML = '';
+             })
+             .getDashboardData(); // Unified Call
+        },
+        
+        // fetchImplementations is now DEPRECATED/REMOVED as it is merged above.
+        // Kept empty wrapper just in case other parts call it, but logic is moved.
+        fetchImplementations: function() {
+           console.log("fetchImplementations is merged into loadClients.");
+        },
+
+        renderVisibilityOptions: function() {
+           const select = document.getElementById('visibility-filter');
+           if (!select) return;
+           
+           const options = [...new Set(this.allClients.map(c => c.suggestedVisibility))].filter(Boolean).sort();
+           
+           let html = '<option value="">Todos los muebles</option>';
+           options.forEach(opt => {
+              if (opt !== 'N/A') {
+                 html += `<option value="${opt}">${opt}</option>`;
+              }
+           });
+           select.innerHTML = html;
+        },
+
+
+        // --- DASHBOARD & IMPLEMENTATION STATS ---
+        
+        setStatsTab: function(tab) {
+           this.state.statsTab = tab;
+           this.state.statsPage = 0; // Reset pagination
+           // this.renderImplementationStats(); // Removed - now using Ver Todo button instead
+        },
+        
+        changeStatsPage: function(delta) {
+           if (typeof this.state.statsPage === 'undefined') this.state.statsPage = 0;
+           this.state.statsPage += delta;
+           // this.renderImplementationStats(); // Removed - now using Ver Todo button instead
+        },
+
+        renderImplementationStats: function() {
+           const container = document.getElementById('implementation-stats');
+           if (!container) return;
+           
+           container.classList.remove('stats-container');
+           container.style.display = 'block'; 
+           
+           // Initialize default state if missing
+           if (!this.state.statsTab) this.state.statsTab = 'pending';
+           if (typeof this.state.statsPage === 'undefined') this.state.statsPage = 0;
+
+           const totalClients = this.allClients.length;
+           const targetClients = this.allClients.filter(c => c.suggestedVisibility && c.suggestedVisibility !== 'N/A');
+           
+           const implementedCodes = new Set(this.implementations.filter(i => i.accepted).map(i => String(i.clientCode)));
+           
+           const pendingList = targetClients.filter(c => !implementedCodes.has(String(c.code)));
+           const implementedList = targetClients.filter(c => implementedCodes.has(String(c.code)));
+           
+           // Determine active list & Pagination
+           const activeListFull = this.state.statsTab === 'pending' ? pendingList : implementedList;
+           
+           const ITEMS_PER_PAGE = 10;
+           const totalPages = Math.ceil(activeListFull.length / ITEMS_PER_PAGE);
+           
+           // Ensure page is within bounds
+           if (this.state.statsPage >= totalPages) this.state.statsPage = Math.max(0, totalPages - 1);
+           
+           const start = this.state.statsPage * ITEMS_PER_PAGE;
+           const end = start + ITEMS_PER_PAGE;
+           const activeList = activeListFull.slice(start, end);
+           
+           // Card Renderer
+           const renderCards = (list) => {
+              if (list.length === 0) return `<div class="empty-state"><p>No hay clientes en esta lista.</p></div>`;
+              
+              return `<div class="dashboard-grid">` + list.map(client => {
+                 // Icon Logic
+                 const visibilityImg = this.getImageForVisibility(client.suggestedVisibility);
+                 let iconHTML = visibilityImg 
+                    ? `<img src="${visibilityImg}" class="card-icon-img" alt="Icon">` 
+                    : `<div class="card-icon-circle" style="background:var(--bg-surface-variant); color:var(--text-secondary);"><span class="material-icons-round">store</span></div>`;
+                 
+                 if(visibilityImg) iconHTML = `<div class="card-icon-circle">${iconHTML}</div>`;
+                 
+                 // Status Badge Logic
+                 const isImplemented = implementedCodes.has(String(client.code));
+                 const statusBadge = isImplemented 
+                    ? `<div style="background: #E6F4EA; color: #137333; font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 4px; display: inline-block; margin-top: 4px;">IMPLEMENTADO</div>`
+                    : `<div style="background: #FCE8E6; color: #C5221F; font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 4px; display: inline-block; margin-top: 4px;">NO IMPLEMENTADO</div>`;
+
+                 return `
+                 <div class="client-card" onclick="App.showClientDetails('${client.code}')" style="cursor: pointer; border: 1px solid var(--md-sys-color-outline-variant);">
+                    ${iconHTML}
+                    <div class="card-info">
+                       <h3 style="font-size: 16px; font-weight: 700;">${client.name}</h3>
+                       <p style="font-size: 13px; color: var(--text-secondary); margin-bottom: 2px;">${client.code}</p>
+                       <div style="font-size: 12px; font-weight: 500; color: var(--text-primary); margin-bottom: 2px;">
+                          ${client.suggestedVisibility}
+                       </div>
+                       ${statusBadge}
+                    </div>
+                 </div>`;
+              }).join('') + `</div>`;
+           };
+           
+           // Pagination Controls HTML
+           let paginationHTML = '';
+           if (totalPages > 1) {
+              paginationHTML = `
+              <div style="display: flex; justify-content: center; align-items: center; gap: 16px; margin-top: 16px;">
+                 <button class="m3-btn m3-btn-outlined" 
+                         onclick="App.changeStatsPage(-1)" 
+                         ${this.state.statsPage === 0 ? 'disabled' : ''}>
+                    Anterior
+                 </button>
+                 <span style="font-size: 14px; font-weight: 500;">
+                    Página ${this.state.statsPage + 1} de ${totalPages}
+                 </span>
+                 <button class="m3-btn m3-btn-outlined" 
+                         onclick="App.changeStatsPage(1)" 
+                         ${this.state.statsPage >= totalPages - 1 ? 'disabled' : ''}>
+                    Siguiente
+                 </button>
+              </div>`;
+           }
+           
+           // Generate Summary Text
+           const firstName = this.user.name ? this.user.name.split(' ')[0] : 'Usuario';
+           // Capitalize first name properly
+           const formattedName = firstName.charAt(0).toUpperCase() + firstName.slice(1).toLowerCase(); // Fix logic if needed, simple cap works
+           
+           container.innerHTML = `
+              <!-- Summary Header -->
+              <div style="margin-bottom: 24px;">
+                 <p style="color: var(--text-secondary); font-size: 14px; margin-bottom: 0;">Resumen General para</p>
+                 <h3 style="font-size: 24px; font-weight: 700; color: var(--text-primary); margin: 0;">${formattedName}</h3>
+              </div>
+              
+              <!-- Modern KPI Grid -->
+              <div class="kpi-grid">
+                 <div class="kpi-card-modern">
+                    <div class="kpi-value-lg" style="color: var(--brand-primary);">${totalClients}</div>
+                    <div class="kpi-title">Total Clientes</div>
+                 </div>
+                 <div class="kpi-card-modern">
+                    <div class="kpi-value-lg" style="color: #137333;">${implementedList.length}</div>
+                    <div class="kpi-title">Implementados</div>
+                 </div>
+                 <div class="kpi-card-modern">
+                    <div class="kpi-value-lg" style="color: #C5221F;">${pendingList.length}</div>
+                    <div class="kpi-title">Pendientes</div>
+                 </div>
+              </div>
+
+              <!-- List Controls (Tabs) -->
+              <div style="display: flex; gap: 12px; margin-bottom: 20px; overflow-x: auto;">
+                 <button class="m3-chip ${this.state.statsTab === 'pending' ? 'active' : ''}" 
+                         onclick="App.setStatsTab('pending')" 
+                         style="background: ${this.state.statsTab === 'pending' ? '#C5221F' : 'transparent'}; 
+                                color: ${this.state.statsTab === 'pending' ? 'white' : '#C5221F'}; 
+                                border: 1px solid #C5221F;
+                                padding: 8px 16px;
+                                border-radius: 8px;
+                                font-size: 14px;
+                                font-weight: 500;
+                                cursor: pointer;
+                                transition: all 0.2s;
+                                white-space: nowrap;">
+                    Pendientes (${pendingList.length})
+                 </button>
+                 <button class="m3-chip ${this.state.statsTab === 'implemented' ? 'active' : ''}" 
+                         onclick="App.setStatsTab('implemented')" 
+                         style="background: ${this.state.statsTab === 'implemented' ? '#137333' : 'transparent'}; 
+                                color: ${this.state.statsTab === 'implemented' ? 'white' : '#137333'}; 
+                                border: 1px solid #137333;
+                                padding: 8px 16px;
+                                border-radius: 8px;
+                                font-size: 14px;
+                                font-weight: 500;
+                                cursor: pointer;
+                                transition: all 0.2s;
+                                white-space: nowrap;">
+                    Implementados (${implementedList.length})
+                 </button>
+              </div>
+              
+              <!-- List Content -->
+              ${renderCards(activeList)}
+              ${paginationHTML}
+           `;
+        },
+
+
+        renderDaySelector: function() {
+           const container = document.getElementById('day-selector');
+           const days = [
+             { id: 'l', label: 'Lunes', short: 'Lun' },
+             { id: 'm', label: 'Martes', short: 'Mar' },
+             { id: 'w', label: 'Miércoles', short: 'Mié' },
+             { id: 'j', label: 'Jueves', short: 'Jue' },
+             { id: 'v', label: 'Viernes', short: 'Vie' },
+             { id: 's', label: 'Sábado', short: 'Sáb' }
+           ];
+           
+           let html = '';
+           days.forEach(d => {
+              const isActive = this.state.selectedDay === d.id ? 'active' : '';
+              html += `
+                <div class="day-chip ${isActive}" onclick="App.selectDay('${d.id}', this)">
+                   <span class="day-name d-full">${d.label}</span>
+                   <span class="day-name d-short">${d.short}</span>
+                </div>
+              `;
+           });
+           container.innerHTML = html;
+        },
+        
+        selectDay: function(dayId, element) {
+           if (this.state.selectedDay === dayId) {
+             this.state.selectedDay = null;
+           } else {
+             this.state.selectedDay = dayId;
+           }
+           this.renderDaySelector();
+           this.applyFilters();
+        },
+        
+        onSearchInput: function(val) {
+           this.state.searchQuery = val.trim().toLowerCase();
+           this.applyFilters();
+        },
+        
+        // Removed duplicate clearSearch - now using the one in line ~2053
+        
+        // --- IMPLEMENTATION WIZARD LOGIC ---
+        wizardState: {
+           client: null,
+           accepted: false,
+           selectedItems: {} // { "ItemName": quantity }
+        },
+
+        // Helper: Full Day Names
+        formatVisitDays: function(shortDays) {
+           if (!shortDays) return "No asignado";
+           const map = {
+             'L': 'Lunes', 'M': 'Martes', 'W': 'Miércoles', 'X': 'Miércoles',
+             'J': 'Jueves', 'V': 'Viernes', 'S': 'Sábado', 'D': 'Domingo'
+           };
+           // Normalize to uppercase and split by common separators if needed
+           // Regex matches any valid day letter
+           return shortDays.toUpperCase().replace(/[LMWXVSDJ]/g, m => map[m] || m);
+        },
+
+        openWizard: function(clientIndexOrCode) {
+           // Support both index (from grid) and code (from detail view)
+           let client;
+           
+           if (typeof clientIndexOrCode === 'string') {
+              // Called with code (from detail view)
+              client = this.allClients.find(c => String(c.code) === String(clientIndexOrCode));
+           } else {
+              // Called with index (from grid)
+              const targetCode = this.currentFilteredClients[clientIndexOrCode]?.code;
+              client = this.allClients.find(c => c.code === targetCode) || this.currentFilteredClients[clientIndexOrCode];
+           }
+           
+           if (!client) {
+              console.error('Client not found for wizard:', clientIndexOrCode);
+              return;
+           }
+           
+           // Start with empty selection as requested
+           const preSelected = {};
+
+           this.wizardState = { 
+               client: client, 
+               accepted: false, 
+               selectedItems: preSelected 
+           };
+           
+           // Use Fullscreen View instead of Modal
+           this.renderWizardStep1();
+           App.navigate('implementation-detail');
+        },
+        
+        closeWizard: function() {
+           // Navigate back to Clients list (or previous history if we implemented a stack)
+           App.navigate('clients');
+        },
+
+        renderWizardStep1: function() {
+           const content = document.getElementById('implementation-detail-content');
+           content.innerHTML = `
+              <h3 class="section-title">Gestionar Implementación</h3>
+              <p style="margin-bottom: 24px;">¿El cliente <b>${this.wizardState.client.name}</b> aceptó implementar la visibilidad?</p>
+              
+              <div style="display: flex; gap: 16px; margin-bottom: 24px;">
+                 <button class="m3-btn m3-btn-filled" onclick="App.setWizardAccepted(true)">
+                    <span class="material-icons-round">check</span> SÍ, ACEPTÓ
+                 </button>
+                 <button class="m3-btn m3-btn-outlined" onclick="App.setWizardAccepted(false)">
+                    NO ACEPTÓ
+                 </button>
+              </div>
+              
+              <button class="m3-btn m3-btn-text" onclick="App.closeWizard()">Cancelar</button>
+           `;
+        },
+
+        setWizardAccepted: function(accepted) {
+           this.wizardState.accepted = accepted;
+           if (accepted) {
+              this.renderWizardStep2();
+           } else {
+              this.renderWizardRejection(); // New flow for rejection
+           }
+        },
+        
+        renderWizardRejection: function() {
+           const content = document.getElementById('implementation-detail-content');
+           const reasons = [
+              "No tiene espacio en el local",
+              "No le interesa vender snacks / No es su foco",
+              "Le parece muy costoso el cargue inicial",
+              "Ya tiene muebles de la competencia",
+              "Otro (Especificar abajo)"
+           ];
+           
+           let reasonsHtml = reasons.map((r, i) => `
+              <label class="radio-list-item">
+                 <input type="checkbox" name="rejectReason" value="${r}" onchange="App.updateRejectionReasons()">
+                 <span style="font-size: 14px; color: var(--text-primary);">${r}</span>
+              </label>
+           `).join('');
+
+           content.innerHTML = `
+              <h3 class="section-title">Motivo de no implementación</h3>
+              <p class="text-hint" style="margin-bottom: 16px;">Selecciona una o varias razones:</p>
+              
+              <div style="display: flex; flex-direction: column; gap: 4px; margin-bottom: 16px;">
+                 ${reasonsHtml}
+              </div>
+              
+              <div style="margin-bottom: 24px;">
+                 <label style="display: block; font-size: 12px; margin-bottom: 4px; color: var(--text-secondary);">Observaciones adicionales:</label>
+                 <textarea id="wizard-notes" style="width: 100%; border: 1px solid #ccc; border-radius: 4px; padding: 12px; font-family: inherit;" rows="3" placeholder="Detalles extra..."></textarea>
+              </div>
+              
+              <div style="display: flex; justify-content: flex-end; gap: 16px;">
+                 <button class="m3-btn m3-btn-text" onclick="App.renderWizardStep1()">Atrás</button>
+                 <button class="m3-btn m3-btn-filled" onclick="App.submitImplementation()">Registrar</button>
+              </div>
+           `;
+           this.wizardState.rejectionReasons = []; 
+        },
+
+        updateRejectionReasons: function() {
+           const checkboxes = document.querySelectorAll('input[name="rejectReason"]:checked');
+           this.wizardState.rejectionReasons = Array.from(checkboxes).map(cb => cb.value);
+        },
+
+        renderWizardStep2: function() {
+           const content = document.getElementById('implementation-detail-content');
+           
+           // Ensure container uses full height
+           content.style.height = 'calc(100vh - 80px)'; // Adjust for header
+           content.style.display = 'flex';
+           content.style.flexDirection = 'column';
+           
+           // Render Catalog Selection
+           let itemsHtml = '';
+           this.catalog.forEach(item => {
+              const currentQty = this.wizardState.selectedItems[item.name] || 0;
+              
+              itemsHtml += `
+                <div class="catalog-item-row" style="display: flex; align-items: center; gap: 12px; padding: 12px; border-bottom: 1px solid var(--md-sys-color-outline-variant);">
+                   <img src="${item.images && item.images[0] ? item.images[0] : ''}" width="40" height="40" 
+                        style="border-radius: 4px; object-fit: cover; cursor: zoom-in;" 
+                        onclick="App.previewImage('${item.images && item.images[0] ? item.images[0] : ''}', '${item.name}')">
+                   <div style="flex: 1;">
+                      <h4 style="margin: 0; font-size: 14px;">${item.name}</h4>
+                   </div>
+                   
+                   <!-- STEPPER CONTROL -->
+                   <div class="stepper-control">
+                      <button class="stepper-btn" onclick="App.decrementItem('${item.name}')">
+                        <span class="material-icons-round">remove</span>
+                      </button>
+                      <div class="stepper-value" id="qty-${item.name}">${currentQty}</div>
+                      <button class="stepper-btn" onclick="App.incrementItem('${item.name}')">
+                        <span class="material-icons-round">add</span>
+                      </button>
+                   </div>
+                </div>
+              `;
+           });
+
+           // Header with Trash Button - Fixed at top
+           const headerHtml = `
+              <div style="flex-shrink: 0; display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+                 <h3 class="section-title" style="margin: 0;">Seleccionar Productos</h3>
+                 <button class="m3-btn m3-btn-text" style="color: var(--color-error); padding: 0 12px; height: 36px; min-width: auto;" onclick="App.clearCart()" title="Limpiar Carrito">
+                    <span class="material-icons-round">delete_outline</span>
+                 </button>
+              </div>
+              <p class="text-hint">Indica la cantidad instalada para cada mueble.</p>
+              
+              <div style="max-height: 40vh; overflow-y: auto; margin-bottom: 16px;">
+                 ${itemsHtml}
+              </div>
+              
+              <div style="display: flex; justify-content: flex-end; gap: 16px; padding-top: 16px; border-top: 1px solid var(--divider);">
+                 <button class="m3-btn m3-btn-text" onclick="App.renderWizardStep1()">Atrás</button>
+                 <button class="m3-btn m3-btn-filled" onclick="App.renderWizardSummary()">Continuar</button>
+              </div>
+           `;
+        },
+
+        clearCart: function() {
+           if(confirm('¿Limpiar todo el carrito?')) {
+              this.wizardState.selectedItems = {};
+              this.renderWizardStep2();
+           }
+        },
+
+        previewImage: function(src, title) {
+           // Reuse splash or create simple overlay
+           const overlay = document.createElement('div');
+           overlay.className = 'm3-overlay open';
+           overlay.style.zIndex = '3000'; // Above everything
+           overlay.onclick = function(e) { if(e.target === overlay) overlay.remove(); };
+           
+           overlay.innerHTML = `
+              <div style="position: relative; max-width: 90%; max-height: 90%; text-align: center;">
+                 <img src="${src}" style="max-width: 100%; max-height: 80vh; border-radius: 16px; box-shadow: 0 10px 40px rgba(0,0,0,0.3);">
+                 <button class="m3-btn m3-btn-filled" style="position: absolute; top: 16px; right: 16px; width: 40px; height: 40px; padding: 0; border-radius: 50%; min-width: auto;" onclick="this.parentElement.parentElement.remove()">
+                    <span class="material-icons-round">close</span>
+                 </button>
+                 <div style="margin-top: 16px; background: white; padding: 8px 16px; border-radius: 20px; display: inline-block; font-weight: 600;">
+                    ${title}
+                 </div>
+              </div>
+           `;
+           document.body.appendChild(overlay);
+        },
+
+        incrementItem: function(itemName) {
+           const current = this.wizardState.selectedItems[itemName] || 0;
+           const newVal = current + 1;
+           this.updateWizardItem(itemName, newVal);
+           this.updateStepperUI(itemName, newVal);
+        },
+
+        decrementItem: function(itemName) {
+           const current = this.wizardState.selectedItems[itemName] || 0;
+           if(current > 0) {
+              const newVal = current - 1;
+              this.updateWizardItem(itemName, newVal);
+              this.updateStepperUI(itemName, newVal);
+           }
+        },
+
+        updateStepperUI: function(itemName, val) {
+           const el = document.getElementById(`qty-${itemName}`);
+           if(el) el.textContent = val;
+        },
+
+        updateWizardItem: function(itemName, qty) {
+           const quantity = parseInt(qty);
+           if (quantity > 0) {
+              this.wizardState.selectedItems[itemName] = quantity;
+           } else {
+              delete this.wizardState.selectedItems[itemName];
+           }
+        },
+
+        renderWizardSummary: function() {
+           const content = document.getElementById('wizard-content');
+           const { client, accepted, selectedItems } = this.wizardState;
+           
+           // Calculate hasItems safely
+           const itemCount = Object.keys(selectedItems).length;
+           const hasItems = itemCount > 0;
+           
+           let summaryHtml = '';
+           if (accepted) {
+              const items = Object.entries(selectedItems);
+              if (!hasItems) {
+                 summaryHtml = '<p class="text-error"><b>¡Atención!</b> Dijiste que SÍ implementó, pero no seleccionaste ningún producto.</p>';
+              } else {
+                 summaryHtml = '<ul>' + items.map(([name, qty]) => `<li>${qty}x ${name}</li>`).join('') + '</ul>';
+              }
+           } else {
+              summaryHtml = '<p>El cliente NO aceptó la implementación.</p>';
+           }
+
+           const backAction = accepted ? 'App.renderWizardStep2()' : 'App.renderWizardStep1()';
+
+           content.innerHTML = `
+              <h3 class="section-title">Confirmar Registro</h3>
+              <p>Vas a registrar la siguiente gestión para <b>${client.name}</b>:</p>
+              
+              <div style="background: var(--bg-surface-variant); padding: 16px; border-radius: 8px; margin: 16px 0;">
+                 <p><b>Estado:</b> ${accepted ? 'IMPLEMENTADO' : 'NO IMPLEMENTADO'}</p>
+                 ${summaryHtml}
+              </div>
+
+              <div style="margin-bottom: 24px;">
+                 <label style="display: block; font-size: 12px; margin-bottom: 4px;">Observaciones (Opcional)</label>
+                 <textarea id="wizard-notes" style="width: 100%; border: 1px solid #ccc; border-radius: 4px; padding: 8px;"></textarea>
+              </div>
+              
+              <div style="display: flex; justify-content: flex-end; gap: 16px; padding-top: 16px;">
+                 <button class="m3-btn m3-btn-text" onclick="${backAction}">Volver</button>
+                 <button class="m3-btn m3-btn-filled" onclick="App.submitImplementation()" ${(!hasItems && accepted) ? 'disabled' : ''}>
+                    Registrar Implementación
+                 </button>
+              </div>
+           `;
+        },
+
+        submitImplementation: function() {
+           const notesInput = document.getElementById('wizard-notes');
+           let notes = notesInput ? notesInput.value : '';
+           
+           // Append rejection reasons if any
+           if (this.wizardState.rejectionReasons && this.wizardState.rejectionReasons.length > 0) {
+              const reasonsStr = "Motivos: " + this.wizardState.rejectionReasons.join(', ');
+              notes = reasonsStr + (notes ? " | Observaciones: " + notes : "");
+           }
+
+           const payload = {
+              userCedula: this.user.cedula,
+              clientCode: this.wizardState.client.code,
+              clientName: this.wizardState.client.name,
+              accepted: this.wizardState.accepted,
+              items: this.wizardState.selectedItems || [], // Might be empty if rejected
+              notes: notes
+           };
+
+           // Show loading
+           const content = document.getElementById('wizard-content');
+           content.innerHTML = `<div style="text-align: center; padding: 40px;"><svg class="m3-spinner" viewBox="25 25 50 50"><circle class="path" cx="50" cy="50" r="20" fill="none" stroke-width="4"></circle></svg><p>Guardando...</p></div>`;
+
+           google.script.run
+             .withSuccessHandler((res) => {
+                console.log("Implementation response:", res);
+                if (res && res.success) {
+                   this.triggerConfetti(); // CELEBRATE!
+                   content.innerHTML = `
+                      <div style="text-align: center; padding: 24px;">
+                         <span class="material-icons-round" style="font-size: 48px; color: green;">check_circle</span>
+                         <h3>¡Registro Exitoso!</h3>
+                         <p>${res.message}</p>
+                         <p class="text-hint">La información ha sido guardada.</p>
+                         <button class="m3-btn m3-btn-filled" onclick="App.closeWizard()" style="margin-top: 16px;">Cerrar</button>
+                      </div>
+                   `;
+                   // Refresh stats immediately
+                   this.fetchImplementations();
+                } else {
+                   const errorMsg = (res && res.error) ? res.error : "Error desconocido del servidor (Respuesta nula).";
+                   content.innerHTML = `<p class="text-error">Error: ${errorMsg}</p><button class="m3-btn m3-btn-outlined" onclick="App.closeWizard()">Cerrar</button>`;
+                }
+             })
+             .withFailureHandler((err) => {
+                console.error("Implementation failed:", err);
+                content.innerHTML = `<p class="text-error">Error de red: ${err.message}</p><button class="m3-btn m3-btn-outlined" onclick="App.closeWizard()">Cerrar</button>`;
+             })
+             .saveImplementation(payload);
+        },
+        
+        // Show all clients from all days
+        showAllClients: function() {
+          // Reset all filters
+          this.state.selectedDay = null;
+          this.state.searchQuery = '';
+          
+          // Reset UI controls
+          const searchInput = document.getElementById('client-search');
+          const visibilityFilter = document.getElementById('visibility-filter');
+          if (searchInput) searchInput.value = '';
+          if (visibilityFilter) visibilityFilter.value = '';
+          
+          // Deselect all day buttons and update UI
+          document.querySelectorAll('.day-chip').forEach(btn => btn.classList.remove('active'));
+          this.renderDaySelector();
+          
+          // Render all clients
+          this.renderClients(this.allClients);
+          
+          // Update header
+          const titleEl = document.getElementById('client-header-title');
+          const countEl = document.getElementById('client-header-count');
+          const iconEl = document.getElementById('client-header-icon');
+          
+          if (titleEl) titleEl.textContent = "Todos los Clientes";
+          if (countEl) countEl.textContent = this.allClients.length;
+          if (iconEl) iconEl.textContent = "people";
+          
+          // Update filter indicators
+          this.updateFilterIndicators();
+        },
+        
+        // Update visual indicators for active filters
+        updateFilterIndicators: function() {
+          const container = document.getElementById('active-filters-container');
+          const chipsContainer = document.getElementById('active-filters-chips');
+          
+          if (!container || !chipsContainer) return;
+          
+          const { selectedDay, searchQuery } = this.state;
+          const visibilitySelect = document.getElementById('visibility-filter');
+          const selectedVisibility = visibilitySelect ? visibilitySelect.value : '';
+          
+          // Build chips array
+          let chips = [];
+          
+          // Day chip
+          if (selectedDay) {
+            const dayNames = { 'l': 'Lunes', 'm': 'Martes', 'w': 'Miércoles', 'j': 'Jueves', 'v': 'Viernes', 's': 'Sábado' };
+            chips.push({
+              icon: 'calendar_today',
+              label: dayNames[selectedDay],
+              action: 'clearDay'
+            });
+          }
+          
+          // Search chip
+          if (searchQuery) {
+            chips.push({
+              icon: 'search',
+              label: `"${searchQuery}"`,
+              action: 'clearSearch'
+            });
+          }
+          
+          // Visibility chip
+          if (selectedVisibility) {
+            chips.push({
+              icon: 'inventory_2',
+              label: selectedVisibility,
+              action: 'clearVisibility'
+            });
+          }
+          
+          // Render or hide
+          if (chips.length === 0) {
+            container.classList.add('hidden');
+            return;
+          }
+          
+          container.classList.remove('hidden');
+          chipsContainer.innerHTML = chips.map(chip => `
+            <div class="filter-chip" style="display: inline-flex; align-items: center; gap: 6px; 
+                 background: var(--bg-surface); border: 1px solid var(--brand-primary); 
+                 border-radius: 16px; padding: 6px 12px; font-size: 13px; color: var(--brand-primary);">
+              <span class="material-icons-round" style="font-size: 16px;">${chip.icon}</span>
+              <span>${chip.label}</span>
+              <button onclick="App.${chip.action}()" 
+                      style="background: none; border: none; color: inherit; cursor: pointer; 
+                             padding: 0; margin-left: 4px; display: flex; align-items: center;">
+                <span class="material-icons-round" style="font-size: 16px;">close</span>
+              </button>
+            </div>
+          `).join('');
+        },
+        
+        // Clear individual filters
+        clearDay: function() {
+          this.state.selectedDay = null;
+          // Update day selector UI
+          document.querySelectorAll('.day-chip').forEach(btn => btn.classList.remove('active'));
+          this.renderDaySelector();
+          this.applyFilters();
+        },
+        
+        clearSearch: function() {
+          this.state.searchQuery = '';
+          const searchInput = document.getElementById('client-search');
+          if (searchInput) searchInput.value = '';
+          this.applyFilters();
+        },
+        
+        clearVisibility: function() {
+          const visibilityFilter = document.getElementById('visibility-filter');
+          if (visibilityFilter) visibilityFilter.value = '';
+          this.applyFilters();
+        },
+        
+        applyFilters: function() {
+           const { selectedDay, searchQuery } = this.state;
+           const grid = document.getElementById('client-grid');
+           const visibilitySelect = document.getElementById('visibility-filter');
+           const selectedVisibility = visibilitySelect ? visibilitySelect.value : '';
+
+           // If no filter is active at all, show empty state
+           if (!selectedDay && !searchQuery && !selectedVisibility) {
+              grid.innerHTML = `
+                 <div class="empty-state">
+                   <span class="material-icons-round">touch_app</span>
+                   <p>Selecciona un día, busca un cliente o filtra por mueble.</p>
+                 </div>`;
+             
+             // Update title for empty state
+             const titleEl = document.getElementById('client-header-title');
+             const countEl = document.getElementById('client-header-count');
+             if(titleEl) titleEl.textContent = "Clientes";
+             if(countEl) countEl.textContent = "0";
+             return;
+          }
+
+           const filtered = this.allClients.filter(c => {
+              // UX IMPROVEMENT: Global Search
+              // If searching, IGNORE day filter (search entire database)
+              // If NOT searching, apply day filter
+              
+              let matchesSearch = true; 
+              if (searchQuery) {
+                  const searchStr = (c.name + " " + c.code).toLowerCase();
+                  matchesSearch = searchStr.includes(searchQuery);
+                  
+                  // If searching, we skip day check (effectively matchesDay = true)
+                  return matchesSearch; 
+              }
+              
+              // If NO search, strictly respect the day filter
+              let matchesDay = true; 
+              if (selectedDay) {
+                  matchesDay = c.visitDays && c.visitDays.toLowerCase().includes(selectedDay);
+              }
+
+              // 3. Visibility Filter
+              let matchesVisibility = true;
+              if (selectedVisibility) {
+                  matchesVisibility = c.suggestedVisibility === selectedVisibility;
+              }
+
+              return matchesDay && matchesVisibility;
+           });
+
+             this.renderClients(filtered);
+             
+             // Dynamic Title Update (Split Header)
+             const titleEl = document.getElementById('client-header-title');
+             const countEl = document.getElementById('client-header-count');
+             const iconEl = document.getElementById('client-header-icon');
+             
+             if(titleEl && countEl) {
+                countEl.textContent = filtered.length;
+                
+                if(searchQuery) {
+                   titleEl.textContent = "Resultados de Búsqueda";
+                   if(iconEl) iconEl.textContent = "search";
+                } else {
+                   const dayNames = { 'l': 'Lunes', 'm': 'Martes', 'w': 'Miércoles', 'j': 'Jueves', 'v': 'Viernes', 's': 'Sábado' };
+                   const dayLabel = selectedDay ? dayNames[selectedDay] : 'General';
+                   const context = selectedVisibility ? ` • ${selectedVisibility}` : '';
+                   titleEl.textContent = `Clientes ${dayLabel}`;
+                   if(iconEl) iconEl.textContent = "event_note";
+                }
+             }
+             
+             // Update filter indicators
+             this.updateFilterIndicators();
+         },
+        
+        renderClients: function(clients) {
+            const grid = document.getElementById('client-grid');
+            
+            if (!clients || clients.length === 0) {
+              grid.innerHTML = `
+                <div class="empty-state">
+                   <span class="material-icons-round">search_off</span>
+                   <p>No se encontraron resultados.</p>
+                </div>`;
+              return;
+            }
+            
+            this.currentFilteredClients = clients; 
+            
+            const dayMap = {
+               'l': 'Lunes', 'm': 'Martes', 'w': 'Miércoles', 'j': 'Jueves',
+               'v': 'Viernes', 's': 'Sábado', 'd': 'Domingo'
+            };
+            
+            let html = '';
+            clients.forEach((client, index) => {
+               // Day Badge
+               let dayBadgeHTML = '';
+               if (!this.state.selectedDay && client.visitDays) {
+                   const parts = client.visitDays.toLowerCase().split('-');
+                   const fullnames = parts.map(p => dayMap[p] || p.toUpperCase());
+                   const dayText = fullnames.join(', ');
+                   dayBadgeHTML = `<div class="day-badge" style="margin-top:8px;">${dayText}</div>`;
+               }
+
+               // Dynamic Icon Logic
+               const visibilityImg = this.getImageForVisibility(client.suggestedVisibility);
+               let iconHTML;
+               
+               if (visibilityImg) {
+                  // Use Real Image
+                  iconHTML = `<img src="${visibilityImg}" class="card-icon-img" alt="Icon">`;
+               } else {
+                  // Fallback to SVG
+                  iconHTML = `
+                     <svg class="store-icon-svg" viewBox="0 0 24 24">
+                       <path d="M18.36 9l.6 3H5.04l.6-3h12.72M20 4H4v2h16V4zm0 3H4l-1 5v2h1v6h10v-6h4v6h2v-6h1v-2l-1-5zM6 18v-4h6v4H6z"/>
+                     </svg>`;
+               }
+
+
+               html += `
+                 <div class="client-card" onclick="App.showClientDetails('${client.code}')" style="cursor: pointer;">
+                    <div class="card-icon-circle">
+                       ${iconHTML}
+                    </div>
+                    <div class="card-info">
+                       <h3 style="font-size: 18px; font-weight: 700; margin-bottom: 2px;">${client.name}</h3>
+                       <p style="margin-bottom: 6px; font-size: 14px; color: var(--text-secondary);">${client.code}</p>
+                       <p style="font-size: 13px; color: var(--text-secondary);">
+                         Visibilidad sugerida: <span class="text-danger-bold">${client.suggestedVisibility}</span>
+                       </p>
+                       ${dayBadgeHTML}
+                    </div>
+                 </div>
+               `;
+            });
+            grid.innerHTML = html;
+        },
+        
+        showClientDetails: function(code) {
+           const index = this.allClients.findIndex(c => String(c.code) === String(code));
+           const client = this.allClients[index];
+           if (!client) return;
+           
+           const container = document.getElementById('detail-content');
+           
+           // Resolve suggested visibility image
+           const suggestionImg = this.getImageForVisibility(client.suggestedVisibility);
+           let suggestionHtml = '';
+           
+           if (client.suggestedVisibility && client.suggestedVisibility !== 'N/A') {
+               // Make the card clickable to view product images
+               const productName = client.suggestedVisibility.trim();
+               if (suggestionImg) {
+                   suggestionHtml = `
+                    <div class="suggestion-card" onclick="App.openProductGalleryByName('${productName}')" style="cursor: pointer; transition: transform 0.2s;">
+                       <img src="${suggestionImg}" class="suggestion-img">
+                       <div>
+                         <p class="label">VISIBILIDAD SUGERIDA</p>
+                         <h3>${client.suggestedVisibility}</h3>
+                       </div>
+                       <span class="material-icons-round" style="color: var(--brand-primary); margin-left: auto;">visibility</span>
+                    </div>
+                   `;
+               } else {
+                   suggestionHtml = `
+                    <div class="suggestion-card" onclick="App.openProductGalleryByName('${productName}')" style="cursor: pointer; transition: transform 0.2s;">
+                       <div>
+                         <p class="label">VISIBILIDAD SUGERIDA</p>
+                         <h3>${client.suggestedVisibility}</h3>
+                       </div>
+                       <span class="material-icons-round" style="color: var(--brand-primary); margin-left: auto;">visibility</span>
+                    </div>
+                   `;
+               }
+           } else {
+               suggestionHtml = `<p class="text-hint">No hay visibilidad sugerida para este cliente.</p>`;
+           }
+           
+           // Full Days Handling
+           const daysMap = {
+              'L': 'Lunes', 'M': 'Martes', 'W': 'Miércoles', 'X': 'Miércoles',
+              'J': 'Jueves', 'V': 'Viernes', 'S': 'Sábado', 'D': 'Domingo'
+           };
+           // Split by spaces or commas if complex, simplified here:
+           const rawDays = client.visitDays || 'No asignado';
+           const dayChips = rawDays.replace(/,/g, '').split('').map(d => {
+             const label = daysMap[d.toUpperCase()];
+             return label ? `<span class="info-chip">${label}</span>` : '';
+           }).join(' ');
+
+           container.innerHTML = `
+              <!-- NEW HEADER -->
+              <div class="client-profile-header">
+                 <div class="avatar-xl">${client.name.charAt(0)}</div>
+                 <div style="flex: 1;">
+                    <h1 style="font-size: 20px; font-weight: 700; color: var(--text-primary); margin: 0; line-height: 1.2;">
+                      ${client.name}
+                    </h1>
+                    <div style="display: flex; align-items: center; gap: 8px; margin-top: 4px;">
+                       <span style="font-size: 13px; color: var(--text-secondary);">${client.code}</span>
+                    </div>
+                 </div>
+              </div>
+              
+              <!-- ROUTE INFO -->
+              <div class="detail-section">
+                 <h3 class="section-title" style="font-size: 16px;">Información de Ruta</h3>
+                 <p style="font-size: 14px; color: var(--text-secondary); margin-bottom: 8px;">
+                    Este cliente es visitado los días:
+                 </p>
+                 <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+                    ${dayChips || '<span class="info-chip">Sin Ruta</span>'}
+                 </div>
+              </div>
+
+              <!-- VISIBILITY -->
+              <div class="detail-section">
+                 <h3 class="section-title" style="font-size: 16px;">Oportunidad de Visibilidad</h3>
+                 ${suggestionHtml}
+              </div>
+              
+              <!-- VALUE DIALOGUES (ALWAYS VISIBLE) -->
+              <div class="dialogue-section">
+                 <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 12px;">
+                    <span class="material-icons-round" style="color: var(--brand-secondary);">campaign</span>
+                    <h3 class="section-title" style="margin: 0;">Diálogos de Valor</h3>
+                 </div>
+                 
+                 <div class="dialogue-grid">
+                    <div class="dialogue-card" style="border-left-color: #4285F4;">
+                       <h4>🎯 Estrategia</h4>
+                       <p>Incrementar el ticket promedio ofreciendo snacks en el momento de pago.</p>
+                    </div>
+                    <div class="dialogue-card" style="border-left-color: #DB4437;">
+                       <h4>🗣️ Argumento</h4>
+                       <p>"Vecino, coloquémonos los snacks aquí en la caja. Al cliente se le antoja cuando va a pagar y usted vende más sin esfuerzo."</p>
+                    </div>
+                    <div class="dialogue-card" style="border-left-color: #0F9D58;">
+                       <h4>💰 Beneficio</h4>
+                       <p>Mayor rotación de producto y ganancia adicional con cada venta impulsiva.</p>
+                    </div>
+                 </div>
+              </div>
+              
+              <!-- ACTION BUTTON (STICKY) -->
+              <div class="sticky-bottom-bar">
+                 <button class="m3-btn m3-btn-filled" style="width: 100%; justify-content: center; height: 56px; font-size: 16px;" 
+                         onclick="App.openWizard('${client.code}')">
+                    <span class="material-icons-round">build</span>
+                    Gestionar Implementación
+                 </button>
+              </div>
+           `;
+           
+           this.navigate('client-detail');
+        },
+        
+        updateHomeUI: function(userData) {
+           // Dynamic Greeting
+           const hour = new Date().getHours();
+           let greeting = 'Hola';
+           if (hour < 12) greeting = 'Buenos días';
+           else if (hour < 18) greeting = 'Buenas tardes';
+           else greeting = 'Buenas noches';
+           
+           const title = document.querySelector('.welcome-section h1');
+           if(title) { // Use innerHTML to keep the span structure
+             title.innerHTML = `${greeting}, <span id="home-username" class="highlight-text">${userData.name}</span>`;
+           }
+        },
+
+        logout: function() {
+          localStorage.removeItem('snackermania_user');
+          location.reload(); 
+        },
+
+        triggerConfetti: function() {
+           // Simple Confetti using Canvas or DOM elements?
+           // Let's use a lightweight manual JS approach to avoid external libraries
+           const count = 100;
+           const defaults = {
+             origin: { y: 0.7 },
+             zIndex: 9999
+           };
+   
+           if (typeof confetti === 'function') {
+              // If canvas-confetti library is loaded
+              confetti({
+                particleCount: 100,
+                spread: 70,
+                origin: { y: 0.6 }
+              });
+           } else {
+             console.log("Confetti library not loaded, simulating log.");
+           }
+        },
+        
+        onLoginSuccess: function(userData) {
+          this.user = userData;
+          localStorage.setItem('snackermania_user', JSON.stringify(userData));
+          this.updateHomeUI(userData);
+          this.navigate('home');
+          // AR models now load on-demand via IndexedDB cache system
+
+          // Background Fetch: Pre-load clients for Catalog and Route
+          console.log("Background Fetch: Starting silent client load...");
+          google.script.run.withSuccessHandler((res) => {
+             if (res && res.success && Array.isArray(res.clients)) {
+                 this.allClients = res.clients;
+                 console.log(`Background Fetch: Loaded ${this.allClients.length} clients.`);
+                 // If we are currently on catalog, re-render
+                 const grid = document.getElementById('catalog-grid');
+                 if (grid && grid.offsetParent !== null) {
+                    this.renderCatalog();
+                 }
+             }
+          }).getMyClients();
+
+          // Catalog Images (Performance)
+          console.log("Preloading catalog images...");
+          this.catalog.forEach(item => {
+             if (item.images && Array.isArray(item.images)) {
+                // Preload first image of each item
+                 if(item.images[0]) {
+                     const img = new Image();
+                     img.src = item.images[0];
+                 }
+             }
+          });
+
+          // AR models now load on-demand via IndexedDB lazy loading
+        }
+      };
+
+      // Expose to window for inline scripts
+      window.App = App;
+      
+      // Listen for custom Login Success Event from login component
+      document.addEventListener('app:login-success', (e) => {
+        App.onLoginSuccess(e.detail);
+      });
+
+      document.addEventListener('DOMContentLoaded', () => {
+        App.init();
+      });
+    </script>
+    
+  </body>
+</html>
